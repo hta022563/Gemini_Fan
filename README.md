@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="src/gemini_fan/ui/logo.svg" alt="Gemini Fan Logo" width="92" height="92" />
+  <img src="src/gemini_fan/ui/logo.png" alt="Gemini Fan Logo" width="110" height="110" />
 </p>
 
 <h1 align="center">Gemini Fan</h1>
@@ -128,7 +128,7 @@ Copy [HANDOFF.example.md](HANDOFF.example.md) to `HANDOFF.md` in your project ro
 │   ├── dashboard.py           # Gemini Fan Studio backend
 │   └── ui/
 │       ├── dashboard.html     # Gemini Fan Studio web UI
-│       └── logo.svg           # Gemini Fan vector logo
+│       └── logo.png           # Gemini Fan app logo
 ├── demo_workspace/            # Sample project for testing
 └── tests/test_gemini_fan.py   # Unit & security test suite
 ```
