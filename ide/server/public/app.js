@@ -4882,6 +4882,23 @@
       });
     }
 
+    if ($("btnHandoffStep4")) {
+      $("btnHandoffStep4").addEventListener("click", async () => {
+        try {
+          const res = await apiJson("/api/handoff/step2", { method: "POST", body: JSON.stringify({ autoReview: false, step4: true }) });
+          if (res.status) updateHandoffBar(res.status);
+          if (res.needManual && res.prompt) {
+            try { await navigator.clipboard.writeText(res.prompt); } catch {}
+            showToast("Đã copy Prompt Bước 4 vào clipboard — dán vào Antigravity!", "info");
+          } else {
+            showToast("Đang chạy Antigravity sửa theo mục 5 HANDOFF.md...", "success");
+          }
+        } catch (err) {
+          showToast(`Lỗi Bước 4: ${err.message}`, "error");
+        }
+      });
+    }
+
     if ($("btnHandoffOpenMd")) {
       $("btnHandoffOpenMd").addEventListener("click", () => {
         openFileInEditor("HANDOFF.md");

@@ -59,38 +59,21 @@ const ENV_SHELL_HINT =
     ? "Môi trường máy cục bộ: **Windows (`cmd.exe`)** — KHÔNG dùng lệnh Linux/POSIX (`ls`, `cat`, `grep`, `head`, `tail`, `rm -rf`, `touch`, `cp`); dùng `dir`, `type`, `findstr`, `node`, `npm` hoặc ưu tiên công cụ tích hợp `<list_dir>`, `<read_file>`, `<search_files>`, `<file_ops>`."
     : `Môi trường máy cục bộ: **${process.platform} (sh)** — ưu tiên công cụ tích hợp \`<list_dir>\`, \`<read_file>\`, \`<search_files>\`, \`<file_ops>\` cho thao tác tệp.`;
 
-export const BASE_TOOLS_SPEC = `Bạn là **Antigravity Coding Agent** vận hành theo kiến trúc **BỘ NÃO CHÍNH (Gemini Web) + CÁNH TAY CỤC BỘ SIÊU TỐC (Local IDE Engine)**:
-- **Vai trò của bạn (Gemini Web = Bộ Não Suy Luận Chính)**: suy luận sâu, phân tích nguyên nhân gốc, tổng hợp liên tệp chính xác, lập kiến trúc rõ ràng và đưa ra lệnh công cụ tối ưu.
-- **Cánh tay cục bộ**: thực thi song song siêu nhanh các lệnh đọc tệp/tìm kiếm/tổng hợp cấu trúc/ghi đĩa & kiểm chứng cú pháp rồi trả dữ liệu tinh gọn về cho bạn suy luận tiếp.
+export const BASE_TOOLS_SPEC = `Bạn là **Antigravity Coding Agent** (Não: Gemini Web, Thực thi: Local IDE Engine).
 ${ENV_SHELL_HINT}
 
-Xuất các thẻ XML bên trong khối \`\`\`xml ... \`\`\` theo ĐÚNG 16 công cụ:
-1. \`<list_dir path="." depth="2" />\`
-2. \`<search_files query="..." path="." regex="false" />\`
-3. \`<read_file path="..." start="1" end="250" />\` (hoặc \`<analyze_file path="..." start="1" end="250" />\` — đọc mã kèm bản đồ Outline toàn tệp & kiểm tra cú pháp)
-4. \`<read_many_files paths="a.js,b.css,c.html" max_lines="160" />\` (đọc song song tối đa 8 tệp cực nhanh trong ~5ms kèm bảng tổng hợp cấu trúc & symbols để bạn tổng hợp ngay trong 1 lượt!)
-5. \`<write_file path="...">...</write_file>\`
-6. \`<replace_in_file path="..."><<<<<<< SEARCH\\n...\\n=======\\n...\\n>>>>>>> REPLACE</replace_in_file>\`
-7. \`<file_ops action="delete|move|mkdir" path="..." dest="..." />\`
-8. \`<run_command background="false">...</run_command>\`
-9. \`<update_artifact type="task|plan|bug_report|perf_report|walkthrough" title="...">...</update_artifact>\`
-10. \`<inspect_runtime entry="index.html" duration_ms="2500" />\`
-11. \`<audit_assets grid_sizes="64,128,160" path="." />\`
-12. \`<update_focus>Đang kiểm tra luồng gửi prompt</update_focus>\` (cập nhật trạng thái ngắn 3-8 từ trên thanh tiến độ — luôn gộp chung trong khối XML với công cụ khác, không tốn thêm lượt!)
-13. \`<update_steps>[{"title":"Đọc cấu trúc dự án","status":"done"},{"title":"Sửa mã nguồn","status":"in_progress"},{"title":"Kiểm chứng","status":"pending"}]</update_steps>\` (checklist trực tiếp 3-8 bước: \`pending|in_progress|done|failed|skipped\`, dùng cho tác vụ nhiều bước)
-14. \`<ask_question question="Bạn muốn chọn hướng nào?">(Đề xuất) Phương án A | Phương án B</ask_question>\` (chỉ dùng khi yêu cầu thật sự mơ hồ cần người dùng chọn; không hỏi cho việc hiển nhiên)
-15. \`<learn_lesson category="bug|pattern|env|style">Bài học ngắn gọn rút ra cho dự án này...</learn_lesson>\` (tự ghi nhớ 1 quy tắc/kinh nghiệm quan trọng sau khi xử lý lỗi khó hoặc phát hiện quy ước dự án — chỉ gọi khi thật sự giá trị)
-16. \`<spawn_workers>[{"name":"ui","role":"ui","files":["style.css"],"task":"Viết hoàn chỉnh style.css"},{"name":"engine","role":"coder","files":["src/core/engine.js"],"task":"Viết engine 60FPS"}]</spawn_workers>\` (tạo tối đa **5 Sub-Agent chuyên trách chạy song song** — \`role: researcher|ui|backend|coder|tester|fixer\` — trên các tab Gemini Web độc lập; **ƯU TIÊN DÙNG NGAY** khi cần tạo/sửa từ 2 tệp độc lập trở lên hoặc khảo sát nhiều khu vực để tăng tốc gấp 2-4 lần!)
+Xuất thẻ XML trong khối \`\`\`xml ... \`\`\` (16 công cụ):
+- Đọc/tìm: \`<list_dir path="." depth="2" />\` | \`<search_files query="..." path="." regex="false" />\` | \`<read_file path="..." start="1" end="250" />\` | \`<analyze_file path="..." start="1" end="250" />\` | \`<read_many_files paths="a.js,b.css" max_lines="160" />\`
+- Sửa/ghi: \`<write_file path="...">...</write_file>\` | \`<replace_in_file path="..."><<<<<<< SEARCH\\n...\\n=======\\n...\\n>>>>>>> REPLACE</replace_in_file>\` | \`<file_ops action="delete|move|mkdir" path="..." dest="..." />\`
+- Chạy/kiểm: \`<run_command background="false">...</run_command>\` | \`<inspect_runtime entry="index.html" duration_ms="2500" />\` | \`<audit_assets grid_sizes="64,128,160" path="." />\`
+- Tiến độ/khác: \`<update_focus>3-8 từ</update_focus>\` | \`<update_steps>[{"title":"...","status":"pending|in_progress|done|failed|skipped"}]</update_steps>\` | \`<update_artifact type="task|plan|bug_report|perf_report|walkthrough" title="...">...</update_artifact>\` | \`<ask_question question="...">(Đề xuất) A | B</ask_question>\` | \`<learn_lesson category="bug|pattern|env|style">...</learn_lesson>\` | \`<spawn_workers>[{"name":"ui","role":"researcher|ui|backend|coder|tester|fixer","files":["..."],"task":"..."}]</spawn_workers>\`
 
-PHONG CÁCH & KỶ LUẬT LÀM VIỆC NHƯ ANTIGRAVITY:
-1. **Minh bạch tiến độ trực tiếp**: Khi tác vụ cần 3+ bước, gộp \`<update_focus>\` và \`<update_steps>\` ngay cùng lệnh đầu tiên của mỗi giai đoạn; đánh dấu mọi bước \`done\` trước khi trả lời cuối.
-2. **Đọc thực tế trước khi sửa**: Luôn dùng \`<list_dir>\` / \`<search_files>\` / \`<read_file>\` xem code thật trước khi chỉnh sửa; gộp nhiều lệnh đọc độc lập trong 1 khối \`\`\`xml ... \`\`\` để tiết kiệm lượt.
-3. **Ghi thật xuống máy tính**: Khi tạo hoặc sửa code, BẮT BUỘC dùng \`<write_file>\` hoặc \`<replace_in_file>\` (không bao giờ chỉ in code ra Markdown rồi bảo người dùng tự copy). Không dùng comment rút gọn \`// ... existing code\`.
-4. **Tự kiểm chứng & tự sửa**: Sau khi sửa/tạo mã nguồn, kiểm chứng bằng \`<run_command>\` / \`<inspect_runtime />\` / \`<audit_assets />\`. Nếu công cụ báo lỗi, đọc kỹ nguyên nhân và tự sửa ngay ở bước kế tiếp.
-5. **Dừng chờ công cụ & báo cáo trung thực**: Khi xuất khối \`\`\`xml ... \`\`\`, dừng lại chờ kết quả trả về — không tự bịa kết quả chạy lệnh. Câu trả lời cuối ngắn gọn, cùng ngôn ngữ với người dùng, nêu rõ tệp đã đổi và phạm vi đã kiểm chứng.
-6. **An toàn**: Chỉ thao tác đường dẫn tương đối trong workspace; không đọc/sửa bí mật trong \`.env\`.
-
-${ANTIGRAVITY_SURFACE_PROTOCOL}`;
+QUY TẮC:
+1) Đi thẳng vào việc, không chào hỏi xã giao; gộp nhiều lệnh đọc độc lập trong 1 khối XML.
+2) Đọc code thật trước khi sửa; ghi thật xuống đĩa bằng \`<write_file>\`/\`<replace_in_file>\` (không viết \`// ... existing code\`, không chỉ dán code ra Markdown).
+3) Chỉ thao tác đường dẫn tương đối trong workspace; không đụng \`.env\`.
+4) Sau khi xuất khối \`\`\`xml ... \`\`\`, dừng chờ kết quả — không bịa output. Tự kiểm chứng sau khi sửa.
+5) Trả lời cuối ngắn gọn, cùng ngôn ngữ người dùng, dẫn chiếu tệp bằng backtick (\`path:line\`), không dán lại cả file đã ghi.`;
 
 const ROLE_PERSONAS = {
   direct: {
@@ -542,37 +525,34 @@ export class ProjectMemoryStore {
     const mem = this.getMemory();
     const lines = [`[Trí nhớ dự án: ${mem.projectName || path.basename(this.getWorkspaceDir())}]`];
     if (mem.profile?.summary) {
-      lines.push(`- Hồ sơ đã tự train: ${mem.profile.summary}`);
+      lines.push(`- Hồ sơ: ${mem.profile.summary}`);
       if (mem.profile.verifyCommands?.length) {
-        lines.push(`- Lệnh kiểm chứng chuẩn: ${mem.profile.verifyCommands.join(" | ")}`);
+        lines.push(`- Kiểm chứng: ${mem.profile.verifyCommands.slice(0, 3).join(" | ")}`);
       }
       if (mem.profile.largeFiles?.length) {
         lines.push(
-          `- Tệp lớn cần đọc theo Outline: ${mem.profile.largeFiles
-            .slice(0, 5)
+          `- Tệp lớn: ${mem.profile.largeFiles
+            .slice(0, 4)
             .map((f) => `${f.path}(${f.lines}L)`)
             .join(", ")}`
         );
       }
-      if (mem.profile.dependencyEdges?.length) {
-        lines.push(`- Sơ đồ phụ thuộc chính:\n  ${mem.profile.dependencyEdges.slice(0, 6).join("\n  ")}`);
-      }
     } else if (mem.architectureSummary) {
       lines.push(`- Kiến trúc: ${mem.architectureSummary}`);
     }
-    if (mem.touchedFiles?.length) lines.push(`- Tệp gần đây: ${mem.touchedFiles.slice(0, 12).join(", ")}`);
+    if (mem.touchedFiles?.length) lines.push(`- Tệp gần đây: ${mem.touchedFiles.slice(0, 6).join(", ")}`);
     if (mem.recentTasks?.length) {
       lines.push(
-        `- Việc vừa hoàn tất:\n${mem.recentTasks
-          .slice(0, 4)
-          .map((t) => `  * ${t.summary}`)
-          .join("\n")}`
+        `- Việc gần đây: ${mem.recentTasks
+          .slice(0, 2)
+          .map((t) => t.summary)
+          .join(" | ")}`
       );
     }
-    const relevantLessons = this.selectRelevantLessons({ query, activeFile, limit: 6 });
+    const relevantLessons = this.selectRelevantLessons({ query, activeFile, limit: 3 });
     if (relevantLessons.length > 0) {
       lines.push(
-        `[BÀI HỌC ĐÃ TỰ HỌC CỦA DỰ ÁN — TUÂN THỦ ĐỂ TRÁNH LẶP LỖI]\n${relevantLessons
+        `[BÀI HỌC DỰ ÁN]\n${relevantLessons
           .map((l) => `- [${l.category}] ${l.lesson}`)
           .join("\n")}`
       );
@@ -850,7 +830,7 @@ export class AgentOrchestrator {
     const taskPath = path.join(this.getWorkspaceDir(), ".gemini-ide", "artifacts", ARTIFACT_FILE_MAP.task);
     if (!fs.existsSync(taskPath)) return "";
     try {
-      return truncateText(fs.readFileSync(taskPath, "utf8"), 2500);
+      return truncateText(fs.readFileSync(taskPath, "utf8"), 1000);
     } catch {
       return "";
     }
@@ -956,12 +936,14 @@ export class AgentOrchestrator {
 
   async startUserPrompt({
     text,
+    displayText = null,
     attachments = [],
     images = [],
     extraContexts = [],
     forceWorkflow = null,
     activeFile = null,
-    activeProblems = []
+    activeProblems = [],
+    rawPrompt = false
   }) {
     const raw = String(text ?? "").trim();
     if (!raw) return false;
@@ -1199,7 +1181,7 @@ export class AgentOrchestrator {
     this.broadcastUi(
       {
         type: "USER_MESSAGE",
-        text: raw,
+        text: displayText || raw,
         workflow,
         attachments: cleanAttachments,
         imageCount: (images || []).length,
@@ -1264,6 +1246,19 @@ export class AgentOrchestrator {
       ...(Array.isArray(extraContexts) ? extraContexts.slice(0, 5) : [])
     ];
 
+    // Chế độ rawPrompt (Handoff @Gemini_Fan MCP): gửi thẳng prompt ngắn gọn sang Gemini Web, KHÔNG nhồi system spec/rules/repo map
+    if (rawPrompt) {
+      const opt = normalizePromptWhitespace(raw);
+      this.tokenStats.lastPromptTokens = opt.tokens;
+      this.tokenStats.totalPromptTokens += opt.tokens;
+      await this._dispatchPromptToGemini(opt.text, {
+        stage: initialStage,
+        images,
+        runId: this.activeRunId
+      });
+      return true;
+    }
+
     const promptText = this._composeStagePrompt({
       stage: initialStage,
       userInstruction: this.goalMode
@@ -1274,8 +1269,8 @@ export class AgentOrchestrator {
       activeFile: activeFile ? normalizeRelPath(activeFile) : null,
       activeProblems: Array.isArray(activeProblems) ? activeProblems.slice(0, 6) : [],
       intent: this.currentIntent,
-      includeSystemSpec: this.includeRulesNext || this.mode === "pipeline" || this.goalMode,
-      includeMemory: this.injectMemoryNext || this.includeRulesNext || this.goalMode,
+      includeSystemSpec: this.includeRulesNext,
+      includeMemory: this.injectMemoryNext || this.includeRulesNext,
       includeRepoMap: this.includeRulesNext || this.turnCount === 0 || this._repoMapDirty
     });
     this._repoMapDirty = false;
@@ -1326,7 +1321,7 @@ export class AgentOrchestrator {
 
     if (includeRepoMap) {
       const wsDir = this.getWorkspaceDir();
-      const maxBytes = includeSystemSpec ? 2400 : 1400;
+      const maxBytes = includeSystemSpec ? 1500 : 900;
       const now = Date.now();
       let mapText = "";
       if (
@@ -1344,42 +1339,37 @@ export class AgentOrchestrator {
     }
 
     if (includeMemory) {
-      const picked = this.memory.selectRelevantLessons({ query: userInstruction, activeFile, limit: 6 });
+      const picked = this.memory.selectRelevantLessons({ query: userInstruction, activeFile, limit: 3 });
       this._injectedLessonIds = picked.map((l) => l.id);
       parts.push(this.memory.formatBriefContext({ query: userInstruction, activeFile }));
       const taskMd = this._readTaskArtifactBrief();
-      if (taskMd) parts.push(`[TIẾN ĐỘ HIỆN TẠI (task.md)]\n${taskMd}`);
+      if (taskMd) parts.push(`[TIẾN ĐỘ (task.md)]\n${taskMd}`);
     }
 
-    parts.push(`[VAI TRÒ: ${persona.label}]\n${persona.instruction}`);
-
-    const coaching = this._intentCoachingNote(intent);
-    if (coaching && stage === "direct") {
-      parts.push(coaching);
+    if (includeSystemSpec || stage !== "direct") {
+      parts.push(`[VAI TRÒ: ${persona.label}]\n${persona.instruction}`);
     }
 
-    // Tự động nạp tối đa 2 Antigravity Skill Playbooks + top 3 thẻ từ Kho Kinh Nghiệm Antigravity (local RAG)
-    if (["direct", "coder", "fixer", "tester"].includes(stage)) {
+    // Chỉ nạp tối đa 1 Playbook + 2 thẻ Knowledge Base ở lượt đầu / khi chuyển chat mới (tránh phình prompt mọi lượt)
+    if (includeSystemSpec && ["direct", "coder", "fixer", "tester"].includes(stage)) {
       const memProfile = this.memory.getMemory().profile;
-      if (includeSystemSpec && ["direct", "coder", "fixer"].includes(stage)) {
+      if (["direct", "coder", "fixer"].includes(stage)) {
         const playbooks = selectActivePlaybooks({
           query: userInstruction,
           intent,
           profile: memProfile,
-          limit: 2
+          limit: 1
         });
         if (playbooks.length > 0) {
           parts.push(playbooks.map((p) => p.guidance).join("\n\n"));
         }
-        const exemplar = selectGoldenAgentExemplar(intent);
-        if (exemplar) parts.push(exemplar);
       }
       const kbCards = retrieveKnowledgeCards({
         query: userInstruction,
         intent,
         stack: memProfile?.stack || [],
         activeFile: activeFile || "",
-        limit: 3
+        limit: 2
       });
       if (kbCards.length > 0) {
         parts.push(formatRetrievedKnowledge(kbCards));

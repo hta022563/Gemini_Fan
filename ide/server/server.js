@@ -541,12 +541,13 @@ const handoffCoordinator = new HandoffCoordinator({
   getWorkspaceDir: () => workspaceDir,
   broadcastUi,
   addLog: (level, text) => emitLog("handoff", level, text),
-  startGeminiTask: async ({ displayText, promptText, mode }) => {
+  startGeminiTask: async ({ displayText, promptText, mode, rawPrompt = false }) => {
     orchestrator.setSettings({ mode: mode || "plan" });
     await orchestrator.startUserPrompt({
       text: promptText,
       displayText,
-      forceWorkflow: mode || "plan"
+      forceWorkflow: mode || "plan",
+      rawPrompt
     });
   }
 });
@@ -1862,7 +1863,10 @@ async function handleHttpRequest(req, res) {
 
     if (pathname === "/api/handoff/step2" && req.method === "POST") {
       const body = await readJsonBody(req);
-      const result = handoffCoordinator.runAntigravity({ autoReview: body.autoReview !== false });
+      const result = handoffCoordinator.runAntigravity({
+        autoReview: body.autoReview !== false,
+        step4: Boolean(body.step4)
+      });
       sendJsonHttp(res, 200, result);
       return;
     }

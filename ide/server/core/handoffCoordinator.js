@@ -6,7 +6,10 @@ const MAX_DIFF_CHARS = 12_000;
 const MAX_AGY_OUTPUT_CHARS = 60_000;
 
 export const HANDOFF_STEP2_PROMPT =
-  "Đọc HANDOFF.md, chỉ mở đúng các file và khoảng dòng được nêu (không quét lại repo), sửa gộp song song rồi chạy đúng lệnh test trong mục 4. Trả lời kết quả ngắn gọn bằng tiếng Việt (tối đa 5 dòng).";
+  "Read HANDOFF.md, open only the listed files and line ranges (do not re-scan the repo), apply the edits in parallel, run the exact test command in section 4, and report the results.";
+
+export const HANDOFF_STEP4_PROMPT =
+  "Address section 5 in HANDOFF.md and re-run the test command in section 4.";
 
 export function detectAgyCli() {
   const names = process.platform === "win32" ? ["agy.cmd", "agy.exe", "agy", "antigravity.cmd", "antigravity"] : ["agy", "antigravity"];
@@ -98,7 +101,8 @@ export class HandoffCoordinator {
       agyRunning: Boolean(this.agyProc),
       lastTask: this.lastTask,
       lastError: this.lastError,
-      step2Prompt: HANDOFF_STEP2_PROMPT
+      step2Prompt: HANDOFF_STEP2_PROMPT,
+      step4Prompt: HANDOFF_STEP4_PROMPT
     };
   }
 
@@ -107,33 +111,24 @@ export class HandoffCoordinator {
   }
 
   buildStep1Prompt(task, ws) {
+    const handoffFile = path.join(ws, "HANDOFF.md");
     return [
-      `[HANDOFF MODE — STEP 1: READ & PLAN ONLY]`,
-      `Task: ${task}`,
-      ``,
-      `Rules:`,
-      `- DO NOT modify any source code files. Only create/update \`HANDOFF.md\` in the workspace root (${ws}).`,
-      `- Survey the relevant files/symbols first, then write a concise, high-signal English plan to \`HANDOFF.md\` with:`,
-      `  1. ## 1. Goal (1-2 bullets)`,
-      `  2. ## 2. Target Files, Line Ranges & Symbols (exact file + lines + function/variable)`,
-      `  3. ## 3. Exact Changes & Edge Cases (enough so Antigravity does NOT need to re-scan the repo)`,
-      `  4. ## 4. Test / Verify Command (exact command)`,
-      `  5. ## 5. Review & Notes (leave placeholder for Step 3)`,
-      `- After writing \`HANDOFF.md\`, reply briefly in Vietnamese (<=5 lines) summarizing the plan so the user can hand it off to Antigravity.`
+      `@Gemini_Fan survey ${ws} for: ${task}.`,
+      `Write a detailed English plan to ${handoffFile} via write_file (overwrite=True) with:`,
+      `1) Goal`,
+      `2) Exact files + line ranges + function/symbol names`,
+      `3) Exact code changes & edge cases (enough so the coder does NOT need to re-search the repo)`,
+      `4) Exact test/verify command`,
+      `Reply to me in Vietnamese.`
     ].join("\n");
   }
 
   buildStep3Prompt() {
     const ws = this.getWorkspaceDir();
-    const diffSection = getGitDiffSummary(ws);
+    const handoffFile = path.join(ws, "HANDOFF.md");
     return [
-      `[HANDOFF MODE — STEP 3: CROSS-REVIEW ONLY]`,
-      `Rules:`,
-      `- DO NOT modify source code files.`,
-      `- Read \`HANDOFF.md\` and inspect the modified files (plus git diff below if present) for bugs, edge cases, security issues, or missed steps.`,
-      `- Append concise English review bullets to section \`## 5. Review & Notes\` of \`HANDOFF.md\`.`,
-      `- Reply briefly in Vietnamese (<=6 lines) with your verdict (OK or list of issues to fix).`,
-      diffSection ? `\n${diffSection}` : ""
+      `@Gemini_Fan read ${handoffFile} and review the edited files for bugs/edge cases. Append your review notes to section 5 of HANDOFF.md.`,
+      `Reply to me in Vietnamese.`
     ].join("\n");
   }
 
@@ -147,10 +142,12 @@ export class HandoffCoordinator {
     this.emitStatus();
     this.addLog("info", `[Handoff] Step 1 (Gemini web plan) started: ${cleanTask.slice(0, 80)}`);
 
+    const promptText = this.buildStep1Prompt(cleanTask, ws);
     await this.startGeminiTask({
-      displayText: `[Handoff · Bước 1 — Lập kế hoạch HANDOFF.md]\n${cleanTask}`,
-      promptText: this.buildStep1Prompt(cleanTask, ws),
-      mode: "plan"
+      displayText: `[Handoff · Bước 1 — Plan (@Gemini_Fan)]\n${cleanTask}`,
+      promptText,
+      mode: "plan",
+      rawPrompt: true
     });
     return this.getStatus();
   }
@@ -161,10 +158,12 @@ export class HandoffCoordinator {
     this.emitStatus();
     this.addLog("info", "[Handoff] Step 3 (Gemini web review) started.");
 
+    const promptText = this.buildStep3Prompt();
     await this.startGeminiTask({
-      displayText: "[Handoff · Bước 3 — Review chéo & cập nhật mục 5 HANDOFF.md]",
-      promptText: this.buildStep3Prompt(),
-      mode: "plan"
+      displayText: "[Handoff · Bước 3 — Review (@Gemini_Fan)]",
+      promptText,
+      mode: "plan",
+      rawPrompt: true
     });
     return this.getStatus();
   }
@@ -187,10 +186,12 @@ export class HandoffCoordinator {
     }
   }
 
-  runAntigravity({ autoReview = true } = {}) {
+  runAntigravity({ autoReview = true, step4 = false } = {}) {
     if (this.agyProc) {
       return { ok: false, error: "Antigravity CLI đang chạy rồi.", status: this.getStatus() };
     }
+    const promptToRun = step4 ? HANDOFF_STEP4_PROMPT : HANDOFF_STEP2_PROMPT;
+    const stepLabel = step4 ? "Bước 4 — Sửa theo mục 5 HANDOFF.md" : "Bước 2 — Chuyển sang Antigravity IDE";
     const agyExe = detectAgyCli();
     const ws = this.getWorkspaceDir();
     if (!agyExe) {
@@ -200,16 +201,15 @@ export class HandoffCoordinator {
         {
           type: "AGENT_MESSAGE",
           text:
-            `### [Handoff · Bước 2 — Chuyển sang Antigravity IDE]\n` +
-            `Máy hiện chưa có \`agy\` CLI trong \`PATH\`, nên hãy mở **Antigravity IDE** (chat mới) và dán đúng câu này:\n\n` +
+            `### [Handoff · ${stepLabel}]\n` +
+            `Máy hiện chưa có \`agy\` CLI trong \`PATH\`, hãy mở **Antigravity** (${step4 ? "chat hiện tại" : "chat mới hoặc `/compact`"}) và dán:\n\n` +
             "```text\n" +
-            HANDOFF_STEP2_PROMPT +
-            "\n```\n\n" +
-            `Sửa xong bấm nút **Bước 3: Review (Gemini web)** ngay trên thanh Handoff để tự động review và trả kết quả về khung chat này.`
+            promptToRun +
+            "\n```"
         },
         { store: true }
       );
-      return { ok: true, needManual: true, prompt: HANDOFF_STEP2_PROMPT, status: this.getStatus() };
+      return { ok: true, needManual: true, prompt: promptToRun, status: this.getStatus() };
     }
 
     this.phase = "running_antigravity";
@@ -218,11 +218,11 @@ export class HandoffCoordinator {
     this.lastError = "";
     this.emitStatus();
     this.broadcastUi(
-      { type: "USER_MESSAGE", text: `[Handoff · Bước 2 — Chạy Antigravity CLI]\n${HANDOFF_STEP2_PROMPT}` },
+      { type: "USER_MESSAGE", text: `[Handoff · ${stepLabel}]\n${promptToRun}` },
       { store: true }
     );
 
-    const proc = spawn(agyExe, [HANDOFF_STEP2_PROMPT], {
+    const proc = spawn(agyExe, [promptToRun], {
       cwd: ws,
       shell: process.platform === "win32",
       windowsHide: true,

@@ -291,10 +291,14 @@ class StudioRuntime:
         if not exe:
             raise RuntimeError("Không tìm thấy `cloudflared` trong PATH.")
         cfg = read_cfg()
+        if not self.mcp.running() and not _is_port_in_use(cfg["bind_host"], cfg["bind_port"]):
+            self.start_mcp()
         with self._lock:
             self._tunnel_url = None
             self._tunnel_host = None
-        self.tunnel.launch([exe, "tunnel", "--url", f"http://{cfg['bind_host']}:{cfg['bind_port']}"])
+        self.tunnel.launch(
+            [exe, "tunnel", "--protocol", "http2", "--url", f"http://{cfg['bind_host']}:{cfg['bind_port']}"]
+        )
 
     def stop_tunnel(self) -> None:
         self.tunnel.terminate()
@@ -585,7 +589,7 @@ async def ep_handoff_run_agy(req: Request) -> JSONResponse:
         ws = str(payload.get("workspace") or "")
         prompt = str(payload.get("prompt") or "").strip() or (
             "Read HANDOFF.md, open only the listed files and line ranges (do not re-scan the repo), "
-            "apply the edits in parallel, run the exact test command in section 4, and report results briefly (<=5 lines)."
+            "apply the edits in parallel, run the exact test command in section 4, and report the results."
         )
         runtime.run_agy(ws, prompt)
         return JSONResponse({"ok": True, "state": runtime.state()})
