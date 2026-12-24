@@ -140,7 +140,7 @@
         </div>
       </div>
       <div class="actions">
-        <button id="btn-mode-quick" onclick="cycleWriteModeQuick()">Chế độ: Chỉ ghi .md</button>
+        <button id="btn-mode-quick" onclick="toggleWriteModeQuick()">Chế độ: Đọc &amp; ghi .md</button>
         <button onclick="probeMcp()">Kiểm tra MCP</button>
         <button onclick="syncAll()">Làm mới</button>
       </div>
@@ -206,9 +206,8 @@
         <div class="field">
           <label for="cfg-mode">Chế độ quyền ghi (Write Policy)</label>
           <select id="cfg-mode">
-            <option value="md_only">Chỉ ghi file .md (Khuyên dùng với Antigravity — chặn sửa code &amp; shell)</option>
-            <option value="read_only">Chỉ đọc (Read-Only — khóa toàn bộ ghi &amp; shell)</option>
-            <option value="full">Đầy đủ (Cho phép sửa cả file code trong workspace)</option>
+            <option value="md_only">Đọc &amp; chỉ ghi .md (Khuyên dùng với Antigravity — chặn sửa code &amp; shell)</option>
+            <option value="full">Đầy đủ (Cho phép đọc &amp; sửa cả file code trong workspace)</option>
           </select>
         </div>
 
@@ -351,13 +350,11 @@
         pw.textContent = '';
       }
 
-      const mode = cfgState.write_mode || (cfgState.read_only ? 'read_only' : 'full');
+      const rawMode = cfgState.write_mode || (cfgState.read_only ? 'md_only' : 'full');
+      const mode = rawMode === 'full' ? 'full' : 'md_only';
       const modeBtn = document.getElementById('btn-mode-quick');
       if (mode === 'md_only') {
-        modeBtn.textContent = 'Chế độ: Chỉ ghi .md';
-        modeBtn.className = 'primary';
-      } else if (mode === 'read_only') {
-        modeBtn.textContent = 'Chế độ: Chỉ đọc';
+        modeBtn.textContent = 'Chế độ: Đọc & ghi .md';
         modeBtn.className = 'primary';
       } else {
         modeBtn.textContent = 'Chế độ: Ghi đầy đủ';
@@ -392,12 +389,9 @@
         document.getElementById('cfg-host').value = cfgState.bind_host || '127.0.0.1';
         document.getElementById('cfg-port').value = cfgState.bind_port || 8765;
         const sp = document.getElementById('shell-pill');
-        if (mode === 'read_only') {
+        if (mode === 'md_only') {
           sp.className = 'pill ok';
-          sp.textContent = 'Chế độ: Chỉ đọc';
-        } else if (mode === 'md_only') {
-          sp.className = 'pill ok';
-          sp.textContent = 'Chế độ: Chỉ ghi .md';
+          sp.textContent = 'Chế độ: Đọc & ghi .md';
         } else {
           sp.className = 'pill ' + (cfgState.allow_shell ? 'warn' : 'ok');
           sp.textContent = cfgState.allow_shell ? 'Shell: ĐANG BẬT' : 'Shell: TẮT (An toàn)';
@@ -472,12 +466,11 @@
       await pushCfg({ ...cfgState, workspaces: cfgState.workspaces.filter((_, idx) => idx !== i), restart: true });
     }
 
-    async function cycleWriteModeQuick() {
+    async function toggleWriteModeQuick() {
       if (!cfgState) return;
-      const order = ['md_only', 'read_only', 'full'];
-      const cur = cfgState.write_mode || (cfgState.read_only ? 'read_only' : 'full');
-      const next = order[(order.indexOf(cur) + 1) % order.length];
-      await pushCfg({ ...cfgState, write_mode: next, read_only: next === 'read_only', restart: true });
+      const cur = (cfgState.write_mode || 'md_only') === 'full' ? 'full' : 'md_only';
+      const next = cur === 'md_only' ? 'full' : 'md_only';
+      await pushCfg({ ...cfgState, write_mode: next, read_only: false, restart: true });
     }
 
     async function saveCfg(restart) {
