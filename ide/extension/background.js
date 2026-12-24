@@ -294,18 +294,32 @@ function sendToServer(payload) {
   }
 }
 
+function isGeminiUrl(url) {
+  const u = String(url || "").toLowerCase();
+  return u.startsWith("https://gemini.google.com/") || u.startsWith("https://business.gemini.google/");
+}
+
+async function queryAllGeminiTabs() {
+  try {
+    const all = await chrome.tabs.query({});
+    return (all || []).filter((t) => isGeminiUrl(t.url) || isGeminiUrl(t.pendingUrl));
+  } catch {
+    return (await chrome.tabs.query({ url: GEMINI_URL_PATTERN })) || [];
+  }
+}
+
 async function listGeminiTabs() {
-  const tabs = await chrome.tabs.query({ url: GEMINI_URL_PATTERN });
-  return (tabs || []).map((t) => ({
+  const tabs = await queryAllGeminiTabs();
+  return tabs.map((t) => ({
     id: t.id,
     title: t.title || "Gemini",
-    url: t.url || "",
+    url: t.url || t.pendingUrl || "",
     active: Boolean(t.active)
   }));
 }
 
 async function resolveTargetTab(role = null) {
-  const tabs = await chrome.tabs.query({ url: GEMINI_URL_PATTERN });
+  const tabs = await queryAllGeminiTabs();
   if (!tabs || tabs.length === 0) {
     primaryTabId = null;
     return null;
@@ -456,6 +470,8 @@ async function closeChildTab(workerId = null, tabId = null) {
   await emitTabsSnapshot();
 }
 
+const PASSIVE_SCAN_TYPES = new Set(["SCAN_CHATS", "SCAN_MODELS", "GET_ACTIVE_MODEL"]);
+
 async function dispatchToGeminiTab(message, { role = null, tabId = null, workerId = null, wakeTicks = false } = {}) {
   let tab = null;
   const directTabId = tabId ? Number(tabId) : workerId && childTabMap.has(workerId) ? childTabMap.get(workerId) : null;
@@ -468,6 +484,24 @@ async function dispatchToGeminiTab(message, { role = null, tabId = null, workerI
   }
   if (!tab) {
     tab = await resolveTargetTab(role);
+  }
+  if (!tab && PASSIVE_SCAN_TYPES.has(message.type)) {
+    return false;
+  }
+  if (!tab && message.type === "SEND_PROMPT") {
+    try {
+      const created = await chrome.tabs.create({ url: "https://gemini.google.com/app", active: false });
+      if (created?.id) {
+        await waitForTabComplete(created.id, 15000);
+        await new Promise((r) => setTimeout(r, 800));
+        await ensureContentScriptReady(created.id);
+        primaryTabId = created.id;
+        tab = created;
+        await emitTabsSnapshot();
+      }
+    } catch {
+      tab = null;
+    }
   }
   if (!tab) {
     const errMsg = "Không tìm thấy tab https://gemini.google.com/ nào đang mở trên Chrome.";
