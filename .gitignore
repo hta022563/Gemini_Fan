@@ -25,4 +25,5 @@ gemini_fan.json
 ide/server/node_modules/
 ide/server/.ide-state.json
 ide/server/workspace/.gemini-ide/checkpoints/
+ide/server/workspace/.gemini-ide/sessions/
 ide/.gemini-ide/memory.json
