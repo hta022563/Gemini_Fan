@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Antigehihi — Gemini Web Coding IDE</title>
+  <title>Gemini Fan IDE — Gemini Web ↔ Antigravity</title>
+  <link rel="icon" type="image/png" href="/logo.png" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -23,22 +24,12 @@
     <!-- ================================================================ -->
     <header class="ag-titlebar">
       <div class="ag-titlebar-left">
-        <div class="ag-brand" title="Gemini Web Antigehihi IDE (Ultimate Edition)">
-          <span class="ag-brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none">
-              <defs>
-                <linearGradient id="agBrandGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stop-color="#818CF8" />
-                  <stop offset="55%" stop-color="#6366F1" />
-                  <stop offset="100%" stop-color="#34D399" />
-                </linearGradient>
-              </defs>
-              <path d="M12 2.5L20.5 19.5H16.2L12 10.9L7.8 19.5H3.5L12 2.5Z" fill="url(#agBrandGrad)" />
-              <circle cx="12" cy="17.8" r="2.1" fill="#E2E8F0" />
-            </svg>
+        <div class="ag-brand" title="Gemini Fan IDE — Gemini Web (Plan/Review) ↔ Antigravity (Code)">
+          <span class="ag-brand-mark" aria-hidden="true" style="background:transparent;padding:0;overflow:hidden;border-radius:6px;">
+            <img src="/logo.png" alt="Gemini Fan" width="22" height="22" style="width:22px;height:22px;display:block;border-radius:6px;" />
           </span>
-          <span class="ag-brand-name">Antigehihi</span>
-          <span class="ag-brand-badge">Web Bridge</span>
+          <span class="ag-brand-name">Gemini Fan IDE</span>
+          <span class="ag-brand-badge" style="background:rgba(20,184,166,0.18);color:#5eead4;border-color:rgba(20,184,166,0.35);">Handoff</span>
         </div>
 
         <span class="ag-titlebar-sep">/</span>
@@ -362,30 +353,29 @@
             <!-- Empty Welcome State -->
             <div id="editorWelcome" class="ag-welcome">
               <div class="ag-welcome-card">
-                <div class="ag-welcome-logo">
-                  <svg viewBox="0 0 24 24" width="32" height="32" fill="none">
-                    <defs>
-                      <linearGradient id="agWelcomeGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
-                        <stop offset="0%" stop-color="#818CF8" />
-                        <stop offset="55%" stop-color="#6366F1" />
-                        <stop offset="100%" stop-color="#34D399" />
-                      </linearGradient>
-                    </defs>
-                    <path d="M12 2.5L20.5 19.5H16.2L12 10.9L7.8 19.5H3.5L12 2.5Z" fill="url(#agWelcomeGrad)" />
-                    <circle cx="12" cy="17.8" r="2.1" fill="#E2E8F0" />
-                  </svg>
+                <div class="ag-welcome-logo" style="background:transparent;box-shadow:0 8px 30px rgba(20,184,166,0.25);">
+                  <img src="/logo.png" alt="Gemini Fan Logo" width="52" height="52" style="width:52px;height:52px;border-radius:14px;display:block;" />
                 </div>
-                <h1 class="text-lg font-semibold text-slate-100 tracking-tight">Gemini Web Antigehihi IDE</h1>
+                <h1 class="text-lg font-semibold text-slate-100 tracking-tight">Gemini Fan IDE</h1>
                 <p class="text-xs text-slate-400 max-w-md leading-relaxed">
-                  Môi trường lập trình AI tự hành chạy cục bộ, kết nối trực tiếp đầu não Gemini Web với toàn bộ sức mạnh đọc/sửa tệp, Planning, 4-Stage Pipeline, Live Preview &amp; Checkpoints.
+                  1 khung chat duy nhất cho quy trình <strong style="color:#5eead4;">Gemini Web (đọc, lập HANDOFF.md, review)</strong> ↔ <strong style="color:#93c5fd;">Antigravity (sửa code, chạy test)</strong> — tiết kiệm ~70–80% quota.
                 </p>
 
                 <div class="ag-welcome-shortcuts">
+                  <button id="welcomeFocusAgent" type="button" class="ag-welcome-action">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-teal-400"></i>
+                    <div>
+                      <div class="font-medium text-slate-200">1. Plan (Gemini Web)</div>
+                      <div class="text-[11px] text-slate-400">Khảo sát repo &amp; ghi kế hoạch vào HANDOFF.md</div>
+                    </div>
+                    <kbd class="ag-kbd ml-auto">Alt L</kbd>
+                  </button>
+
                   <button id="welcomeCmdPalette" type="button" class="ag-welcome-action">
                     <i data-lucide="command" class="w-4 h-4 text-indigo-400"></i>
                     <div>
-                      <div class="font-medium text-slate-200">Command Palette</div>
-                      <div class="text-[11px] text-slate-400">Mở tệp, chuyển đoạn chat, lệnh IDE</div>
+                      <div class="font-medium text-slate-200">2. Code (Antigravity)</div>
+                      <div class="text-[11px] text-slate-400">Đọc đúng dòng HANDOFF.md &amp; sửa code gọn nhất</div>
                     </div>
                     <kbd class="ag-kbd ml-auto">Ctrl K</kbd>
                   </button>
@@ -393,8 +383,8 @@
                   <button id="welcomeGlobalSearch" type="button" class="ag-welcome-action">
                     <i data-lucide="search" class="w-4 h-4 text-slate-300"></i>
                     <div>
-                      <div class="font-medium text-slate-200">Tìm kiếm toàn dự án</div>
-                      <div class="text-[11px] text-slate-400">Hỗ trợ chuỗi &amp; biểu thức Regex</div>
+                      <div class="font-medium text-slate-200">3. Review &amp; Tìm kiếm</div>
+                      <div class="text-[11px] text-slate-400">Gửi git diff sang Gemini review &amp; tìm Regex</div>
                     </div>
                     <kbd class="ag-kbd ml-auto">Ctrl Shift F</kbd>
                   </button>
@@ -402,19 +392,10 @@
                   <button id="welcomeOpenPreview" type="button" class="ag-welcome-action">
                     <i data-lucide="monitor-play" class="w-4 h-4 text-slate-300"></i>
                     <div>
-                      <div class="font-medium text-slate-200">Live Preview &amp; Telemetry</div>
-                      <div class="text-[11px] text-slate-400">Chạy web/Canvas, đo FPS &amp; bắt lỗi 404</div>
+                      <div class="font-medium text-slate-200">Live Preview &amp; Diff</div>
+                      <div class="text-[11px] text-slate-400">Xem thay đổi, chạy thử web/Canvas &amp; bắt lỗi</div>
                     </div>
                     <span class="ag-kbd ml-auto">Preview</span>
-                  </button>
-
-                  <button id="welcomeFocusAgent" type="button" class="ag-welcome-action">
-                    <i data-lucide="sparkles" class="w-4 h-4 text-slate-300"></i>
-                    <div>
-                      <div class="font-medium text-slate-200">Bắt đầu phiên Agent</div>
-                      <div class="text-[11px] text-slate-400">Gõ /pipeline, /plan hoặc yêu cầu bất kỳ</div>
-                    </div>
-                    <kbd class="ag-kbd ml-auto">Alt L</kbd>
                   </button>
                 </div>
               </div>
@@ -837,12 +818,17 @@
         <!-- ============================================================ -->
         <div class="ag-composer-zone">
           <!-- Handoff Mode Bar: Gemini web (Plan/Review) <-> Antigravity (Code) -->
-          <div id="handoffBar" style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:6px 10px;margin-bottom:6px;border:1px solid rgba(99,102,241,0.32);border-radius:10px;background:rgba(15,23,42,0.72);font-size:11.5px;">
-            <span id="handoffPhasePill" style="padding:2px 8px;border-radius:999px;background:rgba(99,102,241,0.18);color:#c7d2fe;font-weight:600;white-space:nowrap;">Handoff</span>
-            <button id="btnHandoffStep1" type="button" class="ag-composer-pill" style="padding:3px 9px;font-size:11px;" title="Bước 1: Nhờ Gemini web đọc repo và ghi HANDOFF.md (chỉ lập kế hoạch, không sửa code)">1. Plan (Gemini)</button>
-            <button id="btnHandoffStep2" type="button" class="ag-composer-pill" style="padding:3px 9px;font-size:11px;" title="Bước 2: Chạy Antigravity CLI hoặc copy Prompt sang Antigravity IDE để sửa code theo HANDOFF.md">2. Code (AG)</button>
-            <button id="btnHandoffStep3" type="button" class="ag-composer-pill" style="padding:3px 9px;font-size:11px;" title="Bước 3: Nhờ Gemini web review git diff &amp; ghi nhận xét vào mục 5 HANDOFF.md">3. Review (Gemini)</button>
-            <button id="btnHandoffOpenMd" type="button" class="ag-composer-pill" style="padding:3px 8px;font-size:11px;opacity:0.85;" title="Mở HANDOFF.md ngay trong trình soạn thảo">HANDOFF.md</button>
+          <div id="handoffBar" style="display:flex;flex-direction:column;gap:5px;padding:7px 10px;margin-bottom:6px;border:1px solid rgba(20,184,166,0.34);border-radius:10px;background:rgba(7,24,30,0.86);font-size:11.5px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <span style="font-weight:600;color:#99f6e4;letter-spacing:0.01em;">Gemini Fan Handoff</span>
+              <span id="handoffPhasePill" style="padding:2px 8px;border-radius:999px;background:rgba(20,184,166,0.18);color:#5eead4;font-weight:600;white-space:nowrap;">Handoff</span>
+            </div>
+            <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;">
+              <button id="btnHandoffStep1" type="button" class="ag-composer-pill" style="padding:3px 10px;font-size:11px;border-color:rgba(45,212,191,0.45);color:#ccfbf1;" title="Bước 1: Nhờ Gemini web đọc repo và ghi HANDOFF.md (chỉ lập kế hoạch, không sửa code)">1. Plan (Gemini)</button>
+              <button id="btnHandoffStep2" type="button" class="ag-composer-pill" style="padding:3px 10px;font-size:11px;border-color:rgba(99,102,241,0.45);color:#e0e7ff;" title="Bước 2: Chạy Antigravity CLI hoặc copy Prompt sang Antigravity IDE để sửa code theo HANDOFF.md">2. Code (AG)</button>
+              <button id="btnHandoffStep3" type="button" class="ag-composer-pill" style="padding:3px 10px;font-size:11px;border-color:rgba(56,189,248,0.45);color:#e0f2fe;" title="Bước 3: Nhờ Gemini web review git diff &amp; ghi nhận xét vào mục 5 HANDOFF.md">3. Review (Gemini)</button>
+              <button id="btnHandoffOpenMd" type="button" class="ag-composer-pill" style="padding:3px 9px;font-size:11px;margin-left:auto;opacity:0.9;" title="Mở HANDOFF.md ngay trong trình soạn thảo">HANDOFF.md</button>
+            </div>
           </div>
           <!-- Floating / and @ Autocomplete Menu -->
           <div id="composerPopup" class="ag-autocomplete hidden"></div>
@@ -1082,7 +1068,7 @@
       <div class="ag-modal-header">
         <div class="flex items-center gap-2">
           <i data-lucide="settings" class="w-4 h-4 text-indigo-400"></i>
-          <h3 class="text-sm font-semibold text-slate-100">Cài đặt Antigehihi Web Bridge</h3>
+          <h3 class="text-sm font-semibold text-slate-100">Cài đặt Gemini Fan Web Bridge</h3>
         </div>
         <button id="btnCloseSettings" type="button" class="ag-icon-btn-sm">
           <i data-lucide="x" class="w-4 h-4"></i>

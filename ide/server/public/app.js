@@ -3988,15 +3988,28 @@
     const pill = $("handoffPhasePill");
     if (!pill || !status) return;
     const labels = {
-      idle: status.handoffExists ? "Handoff: sẵn sàng" : "Handoff",
+      idle: status.handoffExists ? "HANDOFF.md sẵn sàng" : "Sẵn sàng",
       planning: "B1: Gemini đang lập...",
-      waiting_antigravity: "Chờ AG sửa code",
-      running_antigravity: "B2: AG đang chạy...",
-      reviewing: "B3: Gemini review...",
+      waiting_antigravity: "Chờ Antigravity sửa code",
+      running_antigravity: "B2: Antigravity đang chạy...",
+      reviewing: "B3: Gemini đang review...",
       done: "Hoàn tất ✓",
-      error: "Lỗi Handoff"
+      error: "Lỗi — kiểm tra tab Gemini"
     };
+    const palette = {
+      idle: { bg: "rgba(20,184,166,0.16)", fg: "#5eead4" },
+      planning: { bg: "rgba(56,189,248,0.18)", fg: "#7dd3fc" },
+      waiting_antigravity: { bg: "rgba(245,158,11,0.18)", fg: "#fcd34d" },
+      running_antigravity: { bg: "rgba(99,102,241,0.2)", fg: "#c7d2fe" },
+      reviewing: { bg: "rgba(56,189,248,0.18)", fg: "#7dd3fc" },
+      done: { bg: "rgba(34,197,94,0.18)", fg: "#4ade80" },
+      error: { bg: "rgba(239,68,68,0.2)", fg: "#fca5a5" }
+    };
+    const c = palette[status.phase] || palette.idle;
     pill.textContent = labels[status.phase] || "Handoff";
+    pill.style.background = c.bg;
+    pill.style.color = c.fg;
+    pill.title = status.lastError || "";
     const s2 = $("btnHandoffStep2");
     if (s2) {
       s2.textContent = status.agyInstalled ? "2. Code (AG CLI)" : "2. Code (AG IDE)";
