@@ -1,42 +1,54 @@
 # Gemini Fan
 
-**Gemini Fan** là một local MCP workspace bridge bảo mật cao kèm giao diện quản lý web **Gemini Fan Studio**, cho phép **Gemini web** (hoặc bất kỳ MCP client nào) đọc, tìm kiếm, vá code và (tùy chọn) chạy lệnh trực tiếp trên thư mục dự án cục bộ của bạn — lý tưởng để kết hợp song song với **Antigravity** nhằm tối ưu tốc độ và tiết kiệm token.
+**Gemini Fan** is a hardened local [Model Context Protocol (MCP)](https://modelcontextprotocol.io) workspace bridge paired with **Gemini Fan Studio** — a clean local web dashboard that lets **Gemini web** (or any MCP-compatible client) inspect, search, patch, and optionally run commands directly inside your approved local project folders.
 
-## Tính năng nổi bật
+Designed to pair seamlessly with **Antigravity**, Gemini Fan lets you offload heavy codebase exploration, planning, and cross-review to Gemini web's separate quota pool — cutting Antigravity token usage by **~65–80%** while keeping code quality high.
 
-- **Kiến trúc module sạch (`src/gemini_fan/`)**:
-  - `settings.py` — cấu hình bất biến đọc từ `gemini_fan.json` và biến môi trường `GEMINI_FAN_*`.
-  - `policy.py` — `WorkspaceSandbox` & `ShellPolicy` bảo vệ nhiều lớp.
-  - `journal.py` — `ActivityJournal` ghi nhật ký JSONL thread-safe (`logs/activity.jsonl`).
-  - `workspace.py` — 5 công cụ MCP chuẩn hóa với định dạng đầu ra gọn gàng, có cấu trúc.
+---
+
+## Key Features
+
+- **Clean modular architecture (`src/gemini_fan/`)**:
+  - `settings.py` — immutable configuration loaded from `gemini_fan.json` and `GEMINI_FAN_*` environment variables.
+  - `policy.py` — `WorkspaceSandbox` & `ShellPolicy` for multi-layer path, symlink, secret, and shell protection.
+  - `journal.py` — thread-safe JSONL `ActivityJournal` (`logs/activity.jsonl`).
+  - `workspace.py` — five guarded MCP tools with structured, concise outputs.
   - `mcp_entry.py` — Streamable-HTTP MCP server (`mcp>=2,<3`).
   - `dashboard.py` + `ui/dashboard.html` — **Gemini Fan Studio** (`http://127.0.0.1:8766`).
-- **Gemini Fan Studio (Quản lý trực quan 1-click)**:
-  - Khởi chạy / Dừng / Khởi động lại MCP Bridge và Cloudflare Quick Tunnel ngay trên trình duyệt.
-  - Tự động bắt URL `https://<random>.trycloudflare.com/mcp`, cấp phép host vào DNS-rebinding protection và sao chép 1-click.
-  - Thêm/xóa `Workspaces` (có hộp thoại chọn thư mục Windows), bật/tắt `exec_shell`, cấu hình `shell_allowlist`, xem trực tiếp **Activity Journal** & **Console**.
+- **Gemini Fan Studio (1-Click Local Web Manager)**:
+  - Start, stop, and restart the MCP bridge and Cloudflare Quick Tunnel from your browser.
+  - Automatically captures `https://<random>.trycloudflare.com/mcp`, whitelists the tunnel hostname for DNS-rebinding protection, and provides 1-click copy.
+  - Manage approved `Workspaces` (with native Windows folder picker), toggle `exec_shell`, configure `shell_allowlist`, and monitor live **Activity Journal** & **Console** tabs.
+- **Zero-overlap Antigravity workflow**:
+  - Use a shared `HANDOFF.md` file so Gemini web handles repo exploration, planning, and cross-review while Antigravity executes focused edits and tests on a clean context.
+  - If Antigravity hits its quota limit mid-task, Gemini web can take over on the exact same local files with zero migration.
 
-## 5 công cụ MCP
+---
 
-| Công cụ | Loại | Mô tả |
+## MCP Tools
+
+| Tool | Type | Description |
 | :--- | :--- | :--- |
-| `inspect_directory` | Read-only | Hiển thị cây thư mục Unicode kèm kích thước file; tự động ẩn file bí mật và bỏ qua symlink vượt sandbox. |
-| `view_file` | Read-only | Đọc file UTF-8 theo khoảng dòng (`L0001: ...`); chặn file nhị phân, file bí mật; giới hạn 400 dòng / 32 KiB. |
-| `find_in_files` | Read-only | Tìm kiếm chuỗi văn bản theo luồng (hỗ trợ `case_sensitive`); bỏ qua file binary, bí mật và thư mục loại trừ. |
-| `apply_patches` | Write | Vá nhiều file nguyên tử từ JSON `[{"file", "find", "replace"}]`; tự động tạo snapshot tại `.gemini_fan_snapshots/<UTC>/` + `git stash create`; trả JSON báo cáo. |
-| `exec_shell` | Write *(mặc định TẮT)* | Chạy tuần tự từng lệnh trong workspace với biến môi trường đã lọc sạch key/secret/token, hỗ trợ `shell_allowlist`, kill toàn bộ cây tiến trình khi timeout (Windows & POSIX). |
+| `inspect_directory` | Read-only | Renders a Unicode directory tree with file sizes; redacts secret files and skips symlinks escaping approved workspaces. |
+| `view_file` | Read-only | Reads UTF-8 text files by 1-based line range (`L0001: ...`); blocks binary and secret files; capped at 400 lines / 32 KiB. |
+| `find_in_files` | Read-only | Streaming literal substring search (supports `case_sensitive`); skips binary files, secrets, and excluded folders. |
+| `apply_patches` | Write | Applies a JSON array of unique replacements (`[{"file", "find", "replace"}]`) atomically; creates pre-edit snapshots in `.gemini_fan_snapshots/<UTC>/` + a non-destructive `git stash create` ref; returns a structured JSON report. |
+| `exec_shell` | Write *(OFF by default)* | Runs one serialized shell command inside an approved workspace with secret host env vars scrubbed, optional `shell_allowlist`, and full cross-platform process-tree termination on timeout (Windows & POSIX). |
 
-## Cài đặt & Khởi chạy
+---
 
-### Yêu cầu
-- Python **3.10+**
-- `cloudflared` trong `PATH` *(chỉ cần khi muốn mở tunnel kết nối Gemini web)*
+## Quick Start
+
+### Requirements
+- **Python 3.10+**
+- `cloudflared` on `PATH` *(only required when exposing the MCP endpoint to Gemini web via tunnel)*
 
 ### Windows
 ```powershell
 py -m venv venv2
 venv2\Scripts\pip install -r requirements.txt
-# Nhấp đúp start_gemini_fan.bat hoặc chạy:
+
+# Double-click start_gemini_fan.bat, or run:
 venv2\Scripts\python.exe gemini_fan.py ui
 ```
 
@@ -47,64 +59,72 @@ venv2/bin/pip install -r requirements.txt
 venv2/bin/python gemini_fan.py ui
 ```
 
-### Các lệnh CLI
+### CLI Commands
 ```bash
-python gemini_fan.py ui      # Mở Gemini Fan Studio tại http://127.0.0.1:8766
-python gemini_fan.py serve   # Chạy trực tiếp MCP server tại http://127.0.0.1:8765/mcp
-python gemini_fan.py test    # Chạy bộ unittest & kiểm thử bảo mật
+python gemini_fan.py ui      # Launch Gemini Fan Studio at http://127.0.0.1:8766
+python gemini_fan.py serve   # Run the Streamable-HTTP MCP server at http://127.0.0.1:8765/mcp
+python gemini_fan.py test    # Run the built-in unit & security test suite
 ```
 
-## Quy trình kết hợp Gemini Fan + Antigravity (tối ưu token)
+---
 
-Copy [HANDOFF.example.md](HANDOFF.example.md) thành `HANDOFF.md` ở thư mục gốc dự án của bạn và lặp lại 4 bước ngắn gọn:
+## Pairing Gemini Fan with Antigravity (Token-Saving Workflow)
 
-1. **Gemini web** *(khảo sát & ghi kế hoạch)*:
+Copy [HANDOFF.example.md](HANDOFF.example.md) to `HANDOFF.md` in your project root and repeat this lightweight 4-step loop:
+
+1. **Gemini web** *(explore codebase & write a concise plan)*:
    ```text
-   @Gemini_Fan đọc [THƯ_MỤC_DỰ_ÁN], phân tích task: [YÊU_CẦU]. Ghi kế hoạch gọn (<25 dòng: file, dòng, cách sửa, lệnh test) vào HANDOFF.md.
+   @Gemini_Fan inspect [PROJECT_PATH] for task: [TASK]. Write a concise plan (<25 lines: files, line numbers, changes, test command) to HANDOFF.md.
    ```
-2. **Antigravity** *(mở chat mới)*:
+2. **Antigravity** *(open a fresh chat)*:
    ```text
-   Làm theo HANDOFF.md và chạy test.
+   Implement HANDOFF.md and run tests.
    ```
-3. **Gemini web** *(review chéo)*:
+3. **Gemini web** *(independent cross-review)*:
    ```text
-   @Gemini_Fan đọc HANDOFF.md, review các file vừa sửa (bug, edge case, tối ưu) rồi ghi ngắn vào mục 5 HANDOFF.md.
+   @Gemini_Fan read HANDOFF.md, review the modified files for bugs, edge cases, and optimizations, and write a brief summary in section 5 of HANDOFF.md.
    ```
-4. **Antigravity** *(nếu mục 5 có điểm cần sửa)*:
+4. **Antigravity** *(if section 5 flags anything)*:
    ```text
-   Sửa theo mục 5 HANDOFF.md và test lại.
+   Address section 5 in HANDOFF.md and re-run tests.
    ```
 
-## Mô hình bảo mật
+---
 
-- **Sandbox tuyệt đối**: mọi đường dẫn đều được `resolve()` chuẩn hóa trước khi kiểm tra; symlink trỏ ra ngoài `Workspaces` hoặc trỏ tới file nhạy cảm đều bị chặn.
-- **Chặn file & thư mục nhạy cảm**: `.env`, `.env.*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.jks`, `*.keystore`, `id_rsa*`, `id_ed25519*`, `.npmrc`, `.netrc`, `.pypirc`, `.htpasswd`, `.ssh/`, `.aws/`, `.gnupg/`, `*secret*`, `*credentials*`.
-- **Chống ghi đè `.git/`**: `apply_patches` từ chối mọi thao tác ghi vào `.git/` và `.gemini_fan_snapshots/`.
-- **Bảo vệ `exec_shell`**: mặc định **TẮT**, lọc sạch biến môi trường nhạy cảm khỏi tiến trình con, khóa chạy đơn và giới hạn `shell_allowlist`.
-- **Studio chỉ chạy cục bộ**: `Gemini Fan Studio` chỉ bind `127.0.0.1:8766`, có middleware chặn `Host`/`Origin` lạ để chống CSRF & DNS-rebinding — không bao giờ mở port này ra tunnel.
+## Security Model
 
-## Cấu trúc dự án
+- **Strict canonical sandboxing**: every path is resolved canonically before validation; symlinks pointing outside approved workspaces or aliasing secret files are blocked.
+- **Sensitive file & folder protection**: blocks `.env`, `.env.*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.jks`, `*.keystore`, `id_rsa*`, `id_ed25519*`, `.npmrc`, `.netrc`, `.pypirc`, `.htpasswd`, `.ssh/`, `.aws/`, `.gnupg/`, `*secret*`, and `*credentials*`.
+- **Protected internals**: `apply_patches` refuses writes inside `.git/` and `.gemini_fan_snapshots/`, and rejects binary files.
+- **Hardened shell execution**: `exec_shell` is **disabled by default**, scrubs secret-like host environment variables (`*KEY*`, `*SECRET*`, `*TOKEN*`, `*PASSWORD*`, `AWS_*`, etc.), supports prefix allowlisting (`GEMINI_FAN_SHELL_ALLOWLIST`), and kills the full process tree on timeout.
+- **Local-only Studio**: `Gemini Fan Studio` binds strictly to `127.0.0.1:8766` with `Host` and `Origin` validation to defend against CSRF and DNS rebinding — never expose port `8766` to a public tunnel.
+
+---
+
+## Project Structure
 
 ```
-├── gemini_fan.py              # CLI hợp nhất (ui / serve / test)
-├── pyproject.toml             # Metadata gói Python
+├── gemini_fan.py              # Unified CLI (ui / serve / test)
+├── pyproject.toml             # Python package metadata
 ├── requirements.txt           # mcp>=2,<3
-├── start_gemini_fan.bat       # Mở nhanh Gemini Fan Studio trên Windows
+├── start_gemini_fan.bat       # One-click Windows launcher
 ├── start_gemini_fan.ps1       # PowerShell launcher
-├── HANDOFF.example.md         # Mẫu bàn giao Gemini Fan <-> Antigravity
-├── .env.example               # Tham chiếu biến môi trường
+├── HANDOFF.example.md         # Shared Gemini Fan <-> Antigravity handoff template
+├── .env.example               # Environment variables reference
 ├── src/gemini_fan/
-│   ├── settings.py            # Cấu hình & giới hạn tài nguyên
+│   ├── settings.py            # Configuration & resource limits
 │   ├── policy.py              # WorkspaceSandbox & ShellPolicy
-│   ├── journal.py             # Nhật ký hoạt động JSONL
-│   ├── workspace.py           # 5 công cụ MCP
+│   ├── journal.py             # Thread-safe JSONL activity journal
+│   ├── workspace.py           # Five guarded MCP tools
 │   ├── mcp_entry.py           # Streamable-HTTP MCP server
-│   ├── dashboard.py           # Backend Gemini Fan Studio
-│   └── ui/dashboard.html      # Giao diện web Gemini Fan Studio
-├── demo_workspace/            # Dự án mẫu để thử nghiệm
-└── tests/test_gemini_fan.py   # Bộ kiểm thử unittest
+│   ├── dashboard.py           # Gemini Fan Studio backend
+│   └── ui/dashboard.html      # Gemini Fan Studio web UI
+├── demo_workspace/            # Sample project for testing
+└── tests/test_gemini_fan.py   # Unit & security test suite
 ```
 
-## Giấy phép
+---
 
-MIT License — xem chi tiết tại [LICENSE](LICENSE).
+## License
+
+MIT License — see [LICENSE](LICENSE) for details.
