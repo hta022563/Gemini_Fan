@@ -15,6 +15,8 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 from gemini_fan import ActivityJournal, ShellPolicy, WorkspaceSandbox, WorkspaceService
+from gemini_fan.settings import LIMITS, SNAPSHOT_FOLDER
+from gemini_fan.workspace import _prune_old_snapshots
 
 
 class GeminiFanSecurityAndToolTests(unittest.TestCase):
@@ -126,6 +128,65 @@ class GeminiFanSecurityAndToolTests(unittest.TestCase):
 
         after = json.loads(self.service.exec_shell("echo UNLOCKED", str(self.ws), timeout=5))
         self.assertIn("UNLOCKED", after["output"])
+
+    def test_write_file_creates_overwrites_with_snapshot_and_blocks_secrets(self) -> None:
+        handoff = self.ws / "HANDOFF.md"
+        res = json.loads(self.service.write_file(str(handoff), "# Plan\n- step 1\n"))
+        self.assertTrue(res["ok"])
+        self.assertTrue(res["created"])
+        self.assertIsNone(res["snapshot"])
+        self.assertEqual(handoff.read_text(encoding="utf-8"), "# Plan\n- step 1\n")
+
+        # Existing file without overwrite=True must fail
+        with self.assertRaises(ValueError):
+            self.service.write_file(str(handoff), "# Replaced\n", overwrite=False)
+
+        # Overwrite=True replaces file and saves snapshot of previous content
+        res2 = json.loads(self.service.write_file(str(handoff), "# Plan v2\n", overwrite=True))
+        self.assertTrue(res2["ok"])
+        self.assertFalse(res2["created"])
+        self.assertIsNotNone(res2["snapshot"])
+        self.assertEqual(Path(res2["snapshot"]).read_text(encoding="utf-8"), "# Plan\n- step 1\n")
+        self.assertEqual(handoff.read_text(encoding="utf-8"), "# Plan v2\n")
+
+        # Blocks secrets, .git, and binary content
+        with self.assertRaises(ValueError):
+            self.service.write_file(str(self.ws / ".env.local"), "A=1", overwrite=True)
+        with self.assertRaises(ValueError):
+            self.service.write_file(str(self.ws / ".git" / "evil"), "x", overwrite=True)
+        with self.assertRaises(ValueError):
+            self.service.write_file(str(self.ws / "bad.txt"), "abc\x00def")
+
+    def test_read_only_mode_blocks_mutating_tools(self) -> None:
+        ro_svc = WorkspaceService(self.sandbox, self.shell_enabled, self.journal, read_only=True)
+        # Read-only operations still succeed
+        self.assertIn("app.py", ro_svc.inspect_directory(str(self.ws)))
+        self.assertIn("VERSION", ro_svc.view_file(str(self.ws / "app.py")))
+        self.assertIn("app.py:1:", ro_svc.find_in_files("VERSION", str(self.ws)))
+
+        # All mutating operations are blocked
+        with self.assertRaises(ValueError):
+            ro_svc.write_file(str(self.ws / "new.txt"), "hello")
+        with self.assertRaises(ValueError):
+            ro_svc.apply_patches(
+                json.dumps([{"file": str(self.ws / "app.py"), "find": "1.0.0", "replace": "1.0.1"}])
+            )
+        with self.assertRaises(ValueError):
+            ro_svc.exec_shell("echo hi", str(self.ws))
+
+    def test_snapshot_rotation_keeps_latest_limit(self) -> None:
+        snap_root = self.ws / SNAPSHOT_FOLDER
+        snap_root.mkdir(parents=True, exist_ok=True)
+        total = LIMITS.max_snapshots_per_workspace + 5
+        for i in range(total):
+            (snap_root / f"20260101T0000{i:02d}_000000Z").mkdir()
+
+        removed = _prune_old_snapshots(self.ws)
+        self.assertEqual(removed, 5)
+        remaining = sorted(p.name for p in snap_root.iterdir() if p.is_dir())
+        self.assertEqual(len(remaining), LIMITS.max_snapshots_per_workspace)
+        self.assertEqual(remaining[0], "20260101T000005_000000Z")
+        self.assertEqual(remaining[-1], f"20260101T0000{total - 1:02d}_000000Z")
 
 
 if __name__ == "__main__":

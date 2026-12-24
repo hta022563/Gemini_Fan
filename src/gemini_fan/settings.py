@@ -44,6 +44,8 @@ class ResourceLimits:
     max_snippet_chars: int = 200
     max_patch_payload_bytes: int = 2 * 1024 * 1024
     max_patches_per_call: int = 50
+    max_write_file_bytes: int = 2 * 1024 * 1024
+    max_snapshots_per_workspace: int = 20
     max_shell_output_bytes: int = 16 * 1024
     min_shell_timeout: int = 1
     max_shell_timeout: int = 300
@@ -95,6 +97,7 @@ class FanSettings:
     bind_port: int = 8765
     endpoint_path: str = "/mcp"
     journal_path: Path = DEFAULT_JOURNAL_PATH
+    read_only: bool = False
     allow_shell: bool = False
     shell_allowlist: tuple[str, ...] = field(default_factory=tuple)
 
@@ -135,6 +138,9 @@ class FanSettings:
         stored_port = stored["bind_port"] if isinstance(stored.get("bind_port"), int) else 8765
         bind_port = _as_port(os.environ.get("GEMINI_FAN_PORT"), stored_port)
 
+        stored_ro = bool(stored.get("read_only", False))
+        read_only = _as_bool(os.environ.get("GEMINI_FAN_READ_ONLY"), stored_ro)
+
         stored_shell = bool(stored.get("allow_shell", False))
         allow_shell = _as_bool(os.environ.get("GEMINI_FAN_ALLOW_SHELL"), stored_shell)
 
@@ -157,6 +163,7 @@ class FanSettings:
             bind_host=bind_host,
             bind_port=bind_port,
             journal_path=journal_path,
+            read_only=read_only,
             allow_shell=allow_shell,
             shell_allowlist=shell_allow,
         )
@@ -167,6 +174,7 @@ class FanSettings:
             "public_hosts": list(self.public_hosts),
             "bind_host": self.bind_host,
             "bind_port": self.bind_port,
+            "read_only": self.read_only,
             "allow_shell": self.allow_shell,
             "shell_allowlist": list(self.shell_allowlist),
         }

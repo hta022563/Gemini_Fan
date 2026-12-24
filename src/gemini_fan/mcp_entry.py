@@ -20,15 +20,21 @@ def build_mcp_server(settings: FanSettings | None = None) -> tuple[MCPServer, Fa
     sandbox = WorkspaceSandbox(cfg.workspaces)
     shell_policy = ShellPolicy(allow_shell=cfg.allow_shell, allowlist=cfg.shell_allowlist)
     journal = ActivityJournal(cfg.journal_path)
-    service = WorkspaceService(sandbox=sandbox, shell_policy=shell_policy, journal=journal)
+    service = WorkspaceService(
+        sandbox=sandbox,
+        shell_policy=shell_policy,
+        journal=journal,
+        read_only=cfg.read_only,
+    )
 
     server = MCPServer(
         "Gemini Fan",
         instructions=(
             "Gemini Fan local workspace bridge. Available tools: inspect_directory, "
-            "view_file, find_in_files, apply_patches (with automatic snapshots), and "
-            "exec_shell (when enabled). All operations are confined to approved "
+            "view_file, find_in_files, write_file, apply_patches (with automatic snapshots), "
+            "and exec_shell (when enabled). All operations are confined to approved "
             "workspaces; secret files and .git internals are protected."
+            + (" Read-Only Mode is currently ACTIVE (write_file, apply_patches, exec_shell blocked)." if cfg.read_only else "")
         ),
     )
 
@@ -69,6 +75,17 @@ def build_mcp_server(settings: FanSettings | None = None) -> tuple[MCPServer, Fa
 
     @server.tool(
         annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True),
+        title="Write file",
+        description=(
+            "Create a new UTF-8 text file (or replace an existing one with overwrite=True) "
+            "inside an approved workspace. Creates a pre-edit snapshot when overwriting."
+        ),
+    )
+    def write_file(file_path: str, content: str, overwrite: bool = False) -> str:
+        return _safe_call(service.write_file, file_path, content, overwrite)
+
+    @server.tool(
+        annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True),
         title="Apply patches",
         description=(
             "Apply a JSON array of unique replacements [{\"file\", \"find\", \"replace\"}]. "
@@ -101,7 +118,7 @@ def run_mcp_server(settings: FanSettings | None = None) -> None:
     log = logging.getLogger("gemini_fan")
     log.info("Gemini Fan MCP listening on http://%s:%d%s", cfg.bind_host, cfg.bind_port, cfg.endpoint_path)
     log.info("Approved workspaces: %s", [str(w) for w in cfg.workspaces])
-    log.info("Shell execution enabled: %s", cfg.allow_shell)
+    log.info("Read-only mode: %s | Shell execution enabled: %s", cfg.read_only, cfg.allow_shell)
 
     hosts = list(cfg.public_hosts)
     transport_security = TransportSecuritySettings(

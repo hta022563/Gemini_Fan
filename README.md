@@ -12,13 +12,13 @@ Designed to pair seamlessly with **Antigravity**, Gemini Fan lets you offload he
   - `settings.py` — immutable configuration loaded from `gemini_fan.json` and `GEMINI_FAN_*` environment variables.
   - `policy.py` — `WorkspaceSandbox` & `ShellPolicy` for multi-layer path, symlink, secret, and shell protection.
   - `journal.py` — thread-safe JSONL `ActivityJournal` (`logs/activity.jsonl`).
-  - `workspace.py` — five guarded MCP tools with structured, concise outputs.
+  - `workspace.py` — six guarded MCP tools with structured, concise outputs and automatic snapshot rotation.
   - `mcp_entry.py` — Streamable-HTTP MCP server (`mcp>=2,<3`).
   - `dashboard.py` + `ui/dashboard.html` — **Gemini Fan Studio** (`http://127.0.0.1:8766`).
 - **Gemini Fan Studio (1-Click Local Web Manager)**:
   - Start, stop, and restart the MCP bridge and Cloudflare Quick Tunnel from your browser.
   - Automatically captures `https://<random>.trycloudflare.com/mcp`, whitelists the tunnel hostname for DNS-rebinding protection, and provides 1-click copy.
-  - Manage approved `Workspaces` (with native Windows folder picker), toggle `exec_shell`, configure `shell_allowlist`, and monitor live **Activity Journal** & **Console** tabs.
+  - Manage approved `Workspaces` (with native Windows folder picker), toggle 1-click **Read-Only Mode** or `exec_shell`, configure `shell_allowlist`, detect port conflicts before launch, and monitor live **Activity Journal** & **Console** tabs.
 - **Zero-overlap Antigravity workflow**:
   - Use a shared `HANDOFF.md` file so Gemini web handles repo exploration, planning, and cross-review while Antigravity executes focused edits and tests on a clean context.
   - If Antigravity hits its quota limit mid-task, Gemini web can take over on the exact same local files with zero migration.
@@ -32,7 +32,8 @@ Designed to pair seamlessly with **Antigravity**, Gemini Fan lets you offload he
 | `inspect_directory` | Read-only | Renders a Unicode directory tree with file sizes; redacts secret files and skips symlinks escaping approved workspaces. |
 | `view_file` | Read-only | Reads UTF-8 text files by 1-based line range (`L0001: ...`); blocks binary and secret files; capped at 400 lines / 32 KiB. |
 | `find_in_files` | Read-only | Streaming literal substring search (supports `case_sensitive`); skips binary files, secrets, and excluded folders. |
-| `apply_patches` | Write | Applies a JSON array of unique replacements (`[{"file", "find", "replace"}]`) atomically; creates pre-edit snapshots in `.gemini_fan_snapshots/<UTC>/` + a non-destructive `git stash create` ref; returns a structured JSON report. |
+| `write_file` | Write | Creates a new UTF-8 text file (or replaces an existing one with `overwrite=True`) atomically; snapshots existing files before overwriting and enforces sandbox & secret rules. |
+| `apply_patches` | Write | Applies a JSON array of unique replacements (`[{"file", "find", "replace"}]`) atomically; creates pre-edit snapshots in `.gemini_fan_snapshots/<UTC>/` (auto-rotated to keep the latest 20) + a non-destructive `git stash create` ref; returns a structured JSON report. |
 | `exec_shell` | Write *(OFF by default)* | Runs one serialized shell command inside an approved workspace with secret host env vars scrubbed, optional `shell_allowlist`, and full cross-platform process-tree termination on timeout (Windows & POSIX). |
 
 ---
@@ -75,7 +76,7 @@ Copy [HANDOFF.example.md](HANDOFF.example.md) to `HANDOFF.md` in your project ro
 1. **Gemini web** *(explore codebase & write a concise, high-signal plan)*:
    ```text
    @Gemini_Fan survey <WORKSPACE_PATH> for: [TASK].
-   Write a concise, high-signal bullet-point plan (English only, no fluff; include goal, exact file+lines, key edge cases, edits, test cmd) to <WORKSPACE_PATH>\HANDOFF.md via apply_patches.
+   Write a concise, high-signal bullet-point plan (English only, no fluff; include goal, exact file+lines, key edge cases, edits, test cmd) to <WORKSPACE_PATH>\HANDOFF.md via write_file (overwrite=True) or apply_patches.
    ```
 2. **Antigravity** *(open a fresh chat)*:
    ```text
@@ -97,7 +98,8 @@ Copy [HANDOFF.example.md](HANDOFF.example.md) to `HANDOFF.md` in your project ro
 
 - **Strict canonical sandboxing**: every path is resolved canonically before validation; symlinks pointing outside approved workspaces or aliasing secret files are blocked.
 - **Sensitive file & folder protection**: blocks `.env`, `.env.*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.jks`, `*.keystore`, `id_rsa*`, `id_ed25519*`, `.npmrc`, `.netrc`, `.pypirc`, `.htpasswd`, `.ssh/`, `.aws/`, `.gnupg/`, `*secret*`, and `*credentials*`.
-- **Protected internals**: `apply_patches` refuses writes inside `.git/` and `.gemini_fan_snapshots/`, and rejects binary files.
+- **1-click Read-Only Mode**: toggle `Read-Only Mode` in Studio (or set `GEMINI_FAN_READ_ONLY=1`) to hard-block `write_file`, `apply_patches`, and `exec_shell` while keeping inspection and search active.
+- **Protected internals**: `write_file` and `apply_patches` refuse writes inside `.git/` and `.gemini_fan_snapshots/`, reject binary files, and automatically rotate `.gemini_fan_snapshots/` to keep the 20 most recent backups per workspace.
 - **Hardened shell execution**: `exec_shell` is **disabled by default**, scrubs secret-like host environment variables (`*KEY*`, `*SECRET*`, `*TOKEN*`, `*PASSWORD*`, `AWS_*`, etc.), supports prefix allowlisting (`GEMINI_FAN_SHELL_ALLOWLIST`), and kills the full process tree on timeout.
 - **Local-only Studio**: `Gemini Fan Studio` binds strictly to `127.0.0.1:8766` with `Host` and `Origin` validation to defend against CSRF and DNS rebinding — never expose port `8766` to a public tunnel.
 

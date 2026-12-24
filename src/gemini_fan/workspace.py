@@ -56,6 +56,27 @@ def _git_snapshot_ref(workspace: Path) -> str | None:
     return ref or None
 
 
+def _prune_old_snapshots(workspace: Path, keep: int = LIMITS.max_snapshots_per_workspace) -> int:
+    snap_root = workspace / SNAPSHOT_FOLDER
+    if not snap_root.is_dir() or keep < 1:
+        return 0
+    try:
+        entries = sorted((p for p in snap_root.iterdir() if p.is_dir()), key=lambda p: p.name)
+    except OSError:
+        return 0
+    excess = len(entries) - keep
+    if excess <= 0:
+        return 0
+    removed = 0
+    for old_dir in entries[:excess]:
+        try:
+            shutil.rmtree(old_dir, ignore_errors=True)
+            removed += 1
+        except OSError:
+            continue
+    return removed
+
+
 def _kill_process_tree(proc: subprocess.Popen[str]) -> None:
     if os.name == "nt":
         try:
@@ -81,18 +102,27 @@ def _kill_process_tree(proc: subprocess.Popen[str]) -> None:
 
 
 class WorkspaceService:
-    """Implements the five guarded workspace operations for Gemini Fan."""
+    """Implements the guarded workspace operations for Gemini Fan."""
 
     def __init__(
         self,
         sandbox: WorkspaceSandbox,
         shell_policy: ShellPolicy,
         journal: ActivityJournal,
+        *,
+        read_only: bool = False,
     ) -> None:
         self._sandbox = sandbox
         self._shell = shell_policy
         self._journal = journal
+        self._read_only = read_only
         self._shell_mutex = threading.Lock()
+
+    def _require_writable(self, action: str) -> None:
+        if self._read_only:
+            raise ValueError(
+                f"{action} is disabled while Read-Only Mode is enabled in Gemini Fan"
+            )
 
     # ------------------------------------------------------------------
     # 1. inspect_directory
@@ -325,13 +355,90 @@ class WorkspaceService:
             raise
 
     # ------------------------------------------------------------------
-    # 4. apply_patches
+    # 4. write_file
+    # ------------------------------------------------------------------
+    def write_file(self, file_path: str, content: str, overwrite: bool = False) -> str:
+        t0 = time.perf_counter()
+        try:
+            self._require_writable("write_file")
+            if not isinstance(content, str):
+                raise ValueError("content must be a string")
+            if "\x00" in content:
+                raise ValueError("binary content (NUL byte) is not allowed in write_file")
+            raw_bytes = content.encode("utf-8", errors="replace")
+            if len(raw_bytes) > LIMITS.max_write_file_bytes:
+                raise ValueError(f"content exceeds {LIMITS.max_write_file_bytes} bytes")
+
+            target = self._sandbox.resolve_safe_path(file_path, write=True)
+            root = self._sandbox.owner_root(target)
+            if root is None:
+                raise ValueError("target path is outside approved workspaces")
+            if target.is_dir():
+                raise ValueError(f"target path is a directory: {target}")
+
+            existed = target.exists()
+            if existed and not overwrite:
+                raise ValueError(
+                    f"file already exists (pass overwrite=True to replace): {target}"
+                )
+            if existed and looks_binary(target):
+                raise ValueError(f"binary file cannot be overwritten: {target}")
+
+            snapshot_path: str | None = None
+            git_ref: str | None = None
+            if existed:
+                stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ")
+                snap_dir = root / SNAPSHOT_FOLDER / stamp
+                rel = target.relative_to(root)
+                snap_file = snap_dir / rel
+                snap_file.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(str(target), str(snap_file))
+                snapshot_path = str(snap_file)
+                git_ref = _git_snapshot_ref(root)
+                _prune_old_snapshots(root)
+
+            target.parent.mkdir(parents=True, exist_ok=True)
+            fd, tmp_path = tempfile.mkstemp(dir=str(target.parent), prefix=".gf-write-", suffix=".tmp")
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8", newline="") as fh:
+                    fh.write(content)
+                os.replace(tmp_path, str(target))
+            except OSError:
+                try:
+                    os.unlink(tmp_path)
+                except OSError:
+                    pass
+                raise
+
+            summary = {
+                "ok": True,
+                "file": str(target),
+                "created": not existed,
+                "bytes": len(raw_bytes),
+                "snapshot": snapshot_path,
+                "git_ref": git_ref,
+            }
+            self._journal.write(
+                "write_file",
+                str(target),
+                (time.perf_counter() - t0) * 1000,
+                "ok",
+                {"created": not existed, "bytes": len(raw_bytes)},
+            )
+            return json.dumps(summary, indent=2, ensure_ascii=False)
+        except Exception as exc:
+            self._journal.write("write_file", file_path, (time.perf_counter() - t0) * 1000, "error", str(exc))
+            raise
+
+    # ------------------------------------------------------------------
+    # 5. apply_patches
     # ------------------------------------------------------------------
     def apply_patches(self, patches_json: str) -> str:
         t0 = time.perf_counter()
         try:
+            self._require_writable("apply_patches")
             patches = self._parse_patches(patches_json)
-            stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+            stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ")
 
             touched_roots = sorted(
                 {r for p in patches if (r := self._sandbox.owner_root(p.resolved_file)) is not None},
@@ -343,6 +450,7 @@ class WorkspaceService:
                 snap = root / SNAPSHOT_FOLDER / stamp
                 snap.mkdir(parents=True, exist_ok=True)
                 snapshot_dirs[root] = snap
+                _prune_old_snapshots(root)
                 ref = _git_snapshot_ref(root)
                 if ref:
                     git_refs[str(root)] = ref
@@ -475,11 +583,12 @@ class WorkspaceService:
         return parsed
 
     # ------------------------------------------------------------------
-    # 5. exec_shell
+    # 6. exec_shell
     # ------------------------------------------------------------------
     def exec_shell(self, cmd: str, workdir: str, timeout: int = 60) -> str:
         t0 = time.perf_counter()
         try:
+            self._require_writable("exec_shell")
             clean_cmd = self._shell.check_command(cmd)
             cwd_path = self._sandbox.resolve_workdir(workdir)
             clamped_timeout = min(max(int(timeout), LIMITS.min_shell_timeout), LIMITS.max_shell_timeout)

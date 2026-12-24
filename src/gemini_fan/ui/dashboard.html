@@ -137,6 +137,7 @@
         </div>
       </div>
       <div class="actions">
+        <button id="btn-ro-quick" onclick="toggleReadOnlyQuick()">Read-Only: TẮT</button>
         <button onclick="probeMcp()">Kiểm tra MCP</button>
         <button onclick="syncAll()">Làm mới</button>
       </div>
@@ -158,6 +159,7 @@
           <button class="sm" onclick="copyStr(document.getElementById('local-ep').textContent)">Copy</button>
         </div>
         <div id="mcp-meta" class="hint">PID: — | Uptime: —</div>
+        <div id="mcp-port-warn" class="hint" style="display:none;color:#fbbf24;font-weight:600;"></div>
       </div>
 
       <div class="panel">
@@ -196,6 +198,14 @@
         <div class="panel-head">
           <h2 class="panel-title">Chính sách Bảo mật &amp; Mạng</h2>
           <span id="shell-pill" class="pill ok">Shell: TẮT</span>
+        </div>
+
+        <div class="toggle">
+          <div>
+            <b>Chế độ chỉ đọc (Read-Only Mode)</b>
+            <small>Khóa cứng write_file, apply_patches và exec_shell — an toàn 100% khi chỉ đọc/review code.</small>
+          </div>
+          <input id="cfg-ro" type="checkbox" />
         </div>
 
         <div class="toggle">
@@ -298,7 +308,7 @@
       document.getElementById('view-tun-log').style.display = name === 'tun-log' ? '' : 'none';
     }
 
-    ['cfg-shell', 'cfg-allow', 'cfg-hosts', 'cfg-host', 'cfg-port'].forEach(id => {
+    ['cfg-ro', 'cfg-shell', 'cfg-allow', 'cfg-hosts', 'cfg-host', 'cfg-port'].forEach(id => {
       document.getElementById(id).addEventListener('input', () => dirty = true);
       document.getElementById(id).addEventListener('change', () => dirty = true);
     });
@@ -319,14 +329,27 @@
       cfgState = st.config;
 
       const mp = document.getElementById('mcp-pill');
-      mp.className = 'pill ' + (st.mcp.running ? 'ok' : 'err');
-      mp.innerHTML = `<span class="dot"></span>${st.mcp.running ? 'Đang chạy' : 'Đã dừng'}`;
+      const portConflict = !!st.mcp.port_conflict;
+      mp.className = 'pill ' + (st.mcp.running ? 'ok' : (portConflict ? 'warn' : 'err'));
+      mp.innerHTML = `<span class="dot"></span>${st.mcp.running ? 'Đang chạy' : (portConflict ? 'Chiếm cổng' : 'Đã dừng')}`;
       document.getElementById('btn-mcp-start').disabled = st.mcp.running;
       document.getElementById('btn-mcp-stop').disabled = !st.mcp.running;
       document.getElementById('local-ep').textContent = st.local_url;
       document.getElementById('mcp-meta').textContent = st.mcp.running
         ? `PID: ${st.mcp.pid} | Uptime: ${st.mcp.uptime_s}s`
         : 'Bridge đang dừng.';
+      const pw = document.getElementById('mcp-port-warn');
+      if (portConflict) {
+        pw.style.display = '';
+        pw.textContent = `Cảnh báo: Cổng ${cfgState.bind_port} đang bị tiến trình khác chiếm dụng — hãy đóng tiến trình cũ hoặc đổi Port.`;
+      } else {
+        pw.style.display = 'none';
+        pw.textContent = '';
+      }
+
+      const roBtn = document.getElementById('btn-ro-quick');
+      roBtn.textContent = cfgState.read_only ? 'Read-Only: ĐANG BẬT' : 'Read-Only: TẮT';
+      roBtn.className = cfgState.read_only ? 'primary' : '';
 
       const tp = document.getElementById('tun-pill');
       tp.className = 'pill ' + (st.tunnel.running ? 'ok' : '');
@@ -349,14 +372,20 @@
       drawWorkspaces(st.workspace_checks || []);
 
       if (!dirty) {
+        document.getElementById('cfg-ro').checked = !!cfgState.read_only;
         document.getElementById('cfg-shell').checked = !!cfgState.allow_shell;
         document.getElementById('cfg-allow').value = (cfgState.shell_allowlist || []).join(', ');
         document.getElementById('cfg-hosts').value = (cfgState.public_hosts || []).join(', ');
         document.getElementById('cfg-host').value = cfgState.bind_host || '127.0.0.1';
         document.getElementById('cfg-port').value = cfgState.bind_port || 8765;
         const sp = document.getElementById('shell-pill');
-        sp.className = 'pill ' + (cfgState.allow_shell ? 'warn' : 'ok');
-        sp.textContent = cfgState.allow_shell ? 'Shell: ĐANG BẬT' : 'Shell: TẮT (An toàn)';
+        if (cfgState.read_only) {
+          sp.className = 'pill ok';
+          sp.textContent = 'Chế độ: Chỉ đọc';
+        } else {
+          sp.className = 'pill ' + (cfgState.allow_shell ? 'warn' : 'ok');
+          sp.textContent = cfgState.allow_shell ? 'Shell: ĐANG BẬT' : 'Shell: TẮT (An toàn)';
+        }
       }
     }
 
@@ -409,6 +438,11 @@
       await pushCfg({ ...cfgState, workspaces: cfgState.workspaces.filter((_, idx) => idx !== i), restart: true });
     }
 
+    async function toggleReadOnlyQuick() {
+      if (!cfgState) return;
+      await pushCfg({ ...cfgState, read_only: !cfgState.read_only, restart: true });
+    }
+
     async function saveCfg(restart) {
       if (!cfgState) return;
       await pushCfg({
@@ -416,6 +450,7 @@
         public_hosts: document.getElementById('cfg-hosts').value.split(',').map(s => s.trim()).filter(Boolean),
         bind_host: document.getElementById('cfg-host').value.trim() || '127.0.0.1',
         bind_port: parseInt(document.getElementById('cfg-port').value, 10) || 8765,
+        read_only: document.getElementById('cfg-ro').checked,
         allow_shell: document.getElementById('cfg-shell').checked,
         shell_allowlist: document.getElementById('cfg-allow').value.split(',').map(s => s.trim()).filter(Boolean),
         restart,

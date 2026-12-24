@@ -9,6 +9,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import threading
@@ -19,6 +20,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
+import anyio
 import uvicorn
 from starlette.applications import Starlette
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -39,12 +41,22 @@ _TUNNEL_RE = re.compile(r"https://[a-zA-Z0-9-]+\.trycloudflare\.com")
 _RING_CAP = 300
 
 
+def _is_port_in_use(host: str, port: int) -> bool:
+    probe_host = "127.0.0.1" if host in {"0.0.0.0", "::", ""} else host
+    try:
+        with socket.create_connection((probe_host, port), timeout=0.35):
+            return True
+    except OSError:
+        return False
+
+
 def _default_cfg() -> dict[str, Any]:
     return {
         "workspaces": [str(DEFAULT_WORKSPACE)],
         "public_hosts": [],
         "bind_host": "127.0.0.1",
         "bind_port": 8765,
+        "read_only": False,
         "allow_shell": False,
         "shell_allowlist": [],
     }
@@ -69,6 +81,7 @@ def read_cfg() -> dict[str, Any]:
         cfg["bind_port"] = min(max(int(cfg.get("bind_port", 8765)), 1), 65535)
     except (TypeError, ValueError):
         cfg["bind_port"] = 8765
+    cfg["read_only"] = bool(cfg.get("read_only", False))
     cfg["allow_shell"] = bool(cfg.get("allow_shell", False))
     return cfg
 
@@ -82,6 +95,7 @@ def write_cfg(data: dict[str, Any]) -> dict[str, Any]:
         ),
         "bind_host": str(data.get("bind_host") or "127.0.0.1").strip() or "127.0.0.1",
         "bind_port": min(max(int(data.get("bind_port", 8765)), 1), 65535),
+        "read_only": bool(data.get("read_only", False)),
         "allow_shell": bool(data.get("allow_shell", False)),
         "shell_allowlist": list(
             dict.fromkeys(str(c).strip() for c in data.get("shell_allowlist", []) if str(c).strip())
@@ -227,12 +241,18 @@ class StudioRuntime:
         env["GEMINI_FAN_PUBLIC_HOSTS"] = ",".join(hosts)
         env["GEMINI_FAN_HOST"] = cfg["bind_host"]
         env["GEMINI_FAN_PORT"] = str(cfg["bind_port"])
+        env["GEMINI_FAN_READ_ONLY"] = "1" if cfg["read_only"] else "0"
         env["GEMINI_FAN_ALLOW_SHELL"] = "1" if cfg["allow_shell"] else "0"
         env["GEMINI_FAN_SHELL_ALLOWLIST"] = ",".join(cfg["shell_allowlist"])
         return env
 
     def start_mcp(self) -> None:
         cfg = read_cfg()
+        if not self.mcp.running() and _is_port_in_use(cfg["bind_host"], cfg["bind_port"]):
+            raise RuntimeError(
+                f"Cổng {cfg['bind_host']}:{cfg['bind_port']} đang bị tiến trình khác chiếm dụng. "
+                "Hãy đóng tiến trình cũ hoặc đổi Port trước khi khởi chạy."
+            )
         self.mcp.launch([sys.executable, str(CLI_ENTRY), "serve"], env=self._mcp_env(cfg))
 
     def stop_mcp(self) -> None:
@@ -262,6 +282,9 @@ class StudioRuntime:
     def state(self) -> dict[str, Any]:
         cfg = read_cfg()
         m_info = self.mcp.info()
+        m_info["port_conflict"] = (not m_info["running"]) and _is_port_in_use(
+            cfg["bind_host"], cfg["bind_port"]
+        )
         t_info = self.tunnel.info()
         with self._lock:
             t_url = self._tunnel_url if t_info["running"] else None
@@ -407,7 +430,15 @@ async def ep_pick_folder(_req: Request) -> JSONResponse:
         "$d.UseDescriptionForTitle = $true; "
         "if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $d.SelectedPath }"
     )
-    proc = subprocess.run(["powershell", "-NoProfile", "-STA", "-Command", script], capture_output=True, text=True, timeout=120, check=False)
+    proc = await anyio.to_thread.run_sync(
+        lambda: subprocess.run(
+            ["powershell", "-NoProfile", "-STA", "-Command", script],
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+        )
+    )
     return JSONResponse({"ok": True, "path": (proc.stdout or "").strip()})
 
 
@@ -424,7 +455,10 @@ async def ep_clear_journal(_req: Request) -> JSONResponse:
 async def ep_probe(_req: Request) -> JSONResponse:
     cfg = read_cfg()
     try:
-        return JSONResponse(_probe_mcp(f"http://{cfg['bind_host']}:{cfg['bind_port']}/mcp"))
+        result = await anyio.to_thread.run_sync(
+            _probe_mcp, f"http://{cfg['bind_host']}:{cfg['bind_port']}/mcp"
+        )
+        return JSONResponse(result)
     except Exception as exc:
         return JSONResponse({"ok": False, "error": str(exc)}, status_code=502)
 
