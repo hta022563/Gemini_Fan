@@ -815,7 +815,13 @@ function setupExtensionWs(ws) {
     if (msg.type === "BRIDGE_ERROR") {
       const errText = String(msg.message || "Lỗi cầu nối Extension.");
       const ctx = String(msg.context || "");
-      const isPassiveScan = ctx === "SCAN_CHATS" || ctx === "SCAN_MODELS" || ctx === "GET_ACTIVE_MODEL";
+      const isPassiveScan =
+        ctx === "SCAN_CHATS" ||
+        ctx === "SCAN_MODELS" ||
+        ctx === "GET_CURRENT_MODEL" ||
+        ctx === "GET_ACTIVE_MODEL" ||
+        ctx === "GET_SELECTORS" ||
+        ctx === "SYNC_INITIAL_STATE";
       emitLog("bridge", isPassiveScan ? "warn" : "error", errText);
       if (!isPassiveScan) {
         broadcastUi({ type: "ERROR", ephemeral: true, message: errText, ts: Date.now() });

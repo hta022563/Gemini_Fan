@@ -470,7 +470,14 @@ async function closeChildTab(workerId = null, tabId = null) {
   await emitTabsSnapshot();
 }
 
-const PASSIVE_SCAN_TYPES = new Set(["SCAN_CHATS", "SCAN_MODELS", "GET_ACTIVE_MODEL"]);
+const PASSIVE_SCAN_TYPES = new Set([
+  "SCAN_CHATS",
+  "SCAN_MODELS",
+  "GET_CURRENT_MODEL",
+  "GET_ACTIVE_MODEL",
+  "GET_SELECTORS",
+  "SYNC_INITIAL_STATE"
+]);
 
 async function dispatchToGeminiTab(message, { role = null, tabId = null, workerId = null, wakeTicks = false } = {}) {
   let tab = null;
