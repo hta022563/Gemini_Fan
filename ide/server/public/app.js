@@ -439,7 +439,20 @@
   }
 
   function renderTreeFileBadge(filename) {
-    const ext = (String(filename || "").split(".").pop() || "").toLowerCase();
+    const base = String(filename || "").toLowerCase();
+    if (base === "dockerfile" || base.startsWith("dockerfile.")) {
+      return `<span class="ag-ext-badge" style="color:#38bdf8;">DK</span>`;
+    }
+    if (base === ".gitignore" || base === ".gitattributes" || base === ".gitmodules") {
+      return `<span class="ag-ext-badge" style="color:#f97316;">GIT</span>`;
+    }
+    if (base === ".env" || base.startsWith(".env.")) {
+      return `<span class="ag-ext-badge" style="color:#facc15;">ENV</span>`;
+    }
+    if (base === "package.json" || base === "package-lock.json") {
+      return `<span class="ag-ext-badge" style="color:#ef4444;">NPM</span>`;
+    }
+    const ext = (base.includes(".") ? base.split(".").pop() : "") || "";
     const map = {
       js: { txt: "JS", color: "#facc15" },
       mjs: { txt: "JS", color: "#facc15" },
@@ -451,17 +464,58 @@
       htm: { txt: "</>", color: "#fb923c" },
       css: { txt: "{ }", color: "#38bdf8" },
       scss: { txt: "{ }", color: "#f472b6" },
+      less: { txt: "{ }", color: "#60a5fa" },
       json: { txt: "{ }", color: "#eab308" },
+      jsonc: { txt: "{ }", color: "#eab308" },
       md: { txt: "M↓", color: "#38bdf8" },
+      mdx: { txt: "M↓", color: "#38bdf8" },
       py: { txt: "PY", color: "#4ade80" },
+      cs: { txt: "C#", color: "#a855f7" },
+      cpp: { txt: "C+", color: "#60a5fa" },
+      cc: { txt: "C+", color: "#60a5fa" },
+      c: { txt: "C", color: "#60a5fa" },
+      h: { txt: "H", color: "#c084fc" },
+      hpp: { txt: "H+", color: "#c084fc" },
+      java: { txt: "JV", color: "#fb923c" },
+      kt: { txt: "KT", color: "#a855f7" },
+      go: { txt: "GO", color: "#22d3ee" },
+      rs: { txt: "RS", color: "#fb923c" },
+      php: { txt: "PHP", color: "#818cf8" },
+      rb: { txt: "RB", color: "#f43f5e" },
+      vue: { txt: "VU", color: "#34d399" },
+      svelte: { txt: "SV", color: "#fb923c" },
+      dart: { txt: "DT", color: "#38bdf8" },
+      swift: { txt: "SW", color: "#fb923c" },
+      sql: { txt: "SQL", color: "#f59e0b" },
+      yaml: { txt: "YML", color: "#f472b6" },
+      yml: { txt: "YML", color: "#f472b6" },
+      toml: { txt: "TML", color: "#94a3b8" },
+      xml: { txt: "XML", color: "#fb923c" },
+      ini: { txt: "INI", color: "#94a3b8" },
+      cfg: { txt: "CFG", color: "#94a3b8" },
       ps1: { txt: ">_", color: "#60a5fa" },
       bat: { txt: ">_", color: "#4ade80" },
+      cmd: { txt: ">_", color: "#4ade80" },
       sh: { txt: "$_", color: "#4ade80" },
+      txt: { txt: "TXT", color: "#94a3b8" },
+      log: { txt: "LOG", color: "#94a3b8" },
+      lock: { txt: "LCK", color: "#64748b" },
+      pdf: { txt: "PDF", color: "#ef4444" },
+      zip: { txt: "ZIP", color: "#f59e0b" },
       svg: { txt: "◇", color: "#f59e0b" },
       png: { txt: "IMG", color: "#c084fc" },
       jpg: { txt: "IMG", color: "#c084fc" },
       jpeg: { txt: "IMG", color: "#c084fc" },
-      webp: { txt: "IMG", color: "#c084fc" }
+      webp: { txt: "IMG", color: "#c084fc" },
+      gif: { txt: "GIF", color: "#c084fc" },
+      ico: { txt: "ICO", color: "#c084fc" },
+      mp3: { txt: "AUD", color: "#f472b6" },
+      wav: { txt: "AUD", color: "#f472b6" },
+      ogg: { txt: "AUD", color: "#f472b6" },
+      mp4: { txt: "VID", color: "#fb7185" },
+      webm: { txt: "VID", color: "#fb7185" },
+      woff2: { txt: "FNT", color: "#94a3b8" },
+      ttf: { txt: "FNT", color: "#94a3b8" }
     };
     const badge = map[ext];
     if (badge) {
@@ -474,10 +528,11 @@
   function folderDotColor(name) {
     const low = String(name || "").toLowerCase();
     if (low === "server" || low === "backend" || low === "api") return "#fb923c";
-    if (low === "core" || low === "src" || low === "lib") return "#38bdf8";
-    if (low === "public" || low === "ui" || low === "assets" || low === "styles") return "#a78bfa";
-    if (low === "node_modules" || low === "venv" || low === "venv2") return "#4ade80";
-    if (low === "extension" || low === "tests" || low === "test") return "#2dd4bf";
+    if (low === "core" || low === "src" || low === "lib" || low === "scripts") return "#38bdf8";
+    if (low === "public" || low === "ui" || low === "assets" || low === "styles" || low === "components") return "#a78bfa";
+    if (low === "node_modules" || low === "venv" || low === "venv2" || low === "packages") return "#4ade80";
+    if (low === "extension" || low === "tests" || low === "test" || low === "docs") return "#2dd4bf";
+    if (low === "dist" || low === "build" || low === "out") return "#f59e0b";
     return "";
   }
 
@@ -718,7 +773,7 @@
       btn.className = `ag-file-tab ${state.activeTabPath === tab.path && state.activeCenterView === "code" ? "active" : ""}`;
       btn.title = tab.path;
       btn.innerHTML = `
-        <i data-lucide="${meta.icon}" class="w-3.5 h-3.5 ${meta.color} shrink-0"></i>
+        ${renderTreeFileBadge(name)}
         <span>${escapeHtml(name)}</span>
         ${isDirty ? '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>' : ""}
         <button class="ag-tab-close" type="button" title="Đóng tab">×</button>

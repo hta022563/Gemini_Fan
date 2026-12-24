@@ -195,6 +195,14 @@ function saveIdeState(nextDir) {
 
 function resolveInitialWorkspace() {
   if (HAS_CLI_WORKSPACE) return path.resolve(process.argv[2]);
+  if (process.env.WORKSPACE_DIR && process.env.WORKSPACE_DIR.trim()) {
+    try {
+      const fromEnv = path.resolve(process.env.WORKSPACE_DIR.trim());
+      if (fs.existsSync(fromEnv) && fs.statSync(fromEnv).isDirectory()) return fromEnv;
+    } catch {
+      // ignore
+    }
+  }
   const saved = loadIdeState();
   if (saved.workspaceDir) {
     try {
@@ -203,8 +211,21 @@ function resolveInitialWorkspace() {
         return resolved;
       }
     } catch {
-      // Fallback sang thư mục mặc định.
+      // Fallback sang gemini_fan.json hoặc thư mục mặc định.
     }
+  }
+  try {
+    const fanCfgPath = path.resolve(__dirname, "..", "..", "gemini_fan.json");
+    if (fs.existsSync(fanCfgPath)) {
+      const fanCfg = JSON.parse(fs.readFileSync(fanCfgPath, "utf8"));
+      const firstWs = Array.isArray(fanCfg?.workspaces) ? fanCfg.workspaces[0] : "";
+      if (typeof firstWs === "string" && firstWs.trim()) {
+        const resolved = path.resolve(firstWs.trim());
+        if (fs.existsSync(resolved) && fs.statSync(resolved).isDirectory()) return resolved;
+      }
+    }
+  } catch {
+    // ignore
   }
   return path.join(__dirname, "workspace");
 }
