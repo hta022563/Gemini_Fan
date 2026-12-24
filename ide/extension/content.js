@@ -1846,8 +1846,9 @@
       const rawLen = getLatestRawResponseLength();
       const generating = isGenerating();
       if (generating) sawGenerating = true;
-      // Chỉ coi spinner là đang nghĩ khi CHƯA có chữ trả lời thật (tránh spinner ẩn/cũ giữ mãi vòng lặp sau khi đã xong!)
-      const spinnerActive = cur.length === 0 && isThinkingSpinnerActive();
+      // Chỉ coi spinner là đang nghĩ khi chưa có nội dung trả lời thực sự (dòng ngắn 1 dòng có thể là tiêu đề đang suy luận của Neon/Thinking)
+      const looksLikeShortThinkingHeader = cur.length < 140 && !cur.includes("\n");
+      const spinnerActive = (cur.length === 0 || looksLikeShortThinkingHeader) && isThinkingSpinnerActive();
       const now = Date.now();
 
       if (curThoughts && !thoughtsStartedAt) thoughtsStartedAt = now;
@@ -1882,9 +1883,16 @@
         };
       }
 
-      // Dự phòng: nếu đã có văn bản trả lời rõ ràng và đứng yên > 45s dù nút Stop chưa kịp biến mất -> chốt luôn
-      if (generating && cur.length >= 20 && cur !== prevLastText && cur === lastText && now - lastProgressAt >= 45_000) {
-        emitBridgeLog("info", `Phản hồi (${cur.length} ký tự) đã ổn định 45s — tự hoàn tất lượt.`);
+      // Dự phòng nút Stop bị kẹt DOM: chỉ chốt sớm khi đã có câu trả lời dài rõ ràng (>= 160 ký tự, không còn spinner) và đứng yên > 150s
+      if (
+        generating &&
+        !spinnerActive &&
+        cur.length >= 160 &&
+        cur !== prevLastText &&
+        cur === lastText &&
+        now - lastProgressAt >= 150_000
+      ) {
+        emitBridgeLog("info", `Phản hồi (${cur.length} ký tự) đã ổn định 150s — tự hoàn tất lượt.`);
         break;
       }
 
