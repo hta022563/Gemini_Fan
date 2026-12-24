@@ -75,24 +75,28 @@ python gemini_fan.py test    # Run the built-in unit & security test suite
 
 ## Pairing Gemini Fan with Antigravity (Token-Saving Workflow)
 
-Copy [HANDOFF.example.md](HANDOFF.example.md) to `HANDOFF.md` in your project root and repeat this lightweight 4-step loop. Keeping `HANDOFF.md` in concise, high-signal English bullet points (no fluff or pasted code blocks, scaled naturally to task size) trims an extra ~25–40% off plan tokens without losing implementation accuracy, while you can still chat in your preferred language.
+Copy [HANDOFF.example.md](HANDOFF.example.md) to `HANDOFF.md` in your project root and keep Studio in **Read & Markdown-Only (`.md`)** mode. Gemini web does all heavy repo exploration and writes exact coordinates to `HANDOFF.md`; Antigravity opens only those line ranges on a fresh chat, applies edits in parallel, and runs tests — cutting Antigravity quota usage by **~70–80%**.
 
-1. **Gemini web** *(explore codebase & write a concise, high-signal plan)*:
+1. **Gemini web** *(explore codebase & write exact coordinates to `HANDOFF.md`)*:
    ```text
    @Gemini_Fan survey <WORKSPACE_PATH> for: [TASK].
-   Write a concise, high-signal bullet-point plan (English only, no fluff; include goal, exact file+lines, key edge cases, edits, test cmd) to <WORKSPACE_PATH>\HANDOFF.md via write_file (overwrite=True) or apply_patches.
+   Write a high-signal English plan to <WORKSPACE_PATH>\HANDOFF.md via write_file (overwrite=True) with:
+   1) Goal (1-2 bullets)
+   2) Exact files + line ranges + function/symbol names
+   3) Exact code changes & edge cases (enough so the coder does NOT need to re-search the repo)
+   4) Exact test/verify command
    ```
-2. **Antigravity** *(open a fresh chat)*:
+2. **Antigravity** *(open a fresh chat or run `/compact` first)*:
    ```text
-   Read HANDOFF.md, implement the plan, run tests, and report results briefly.
+   Read HANDOFF.md, open only the listed files and line ranges (do not re-scan the repo), apply the edits in parallel, run the exact test command in section 4, and report results briefly (<=5 lines).
    ```
-3. **Gemini web** *(independent cross-review)*:
+3. **Gemini web** *(optional independent cross-review)*:
    ```text
    @Gemini_Fan read <WORKSPACE_PATH>\HANDOFF.md and review the edited files for bugs/edge cases. Append concise English bullets to section 5 of HANDOFF.md.
    ```
-4. **Antigravity** *(if section 5 flags anything)*:
+4. **Antigravity** *(only if section 5 flags issues)*:
    ```text
-   Address section 5 in HANDOFF.md and re-run tests.
+   Address section 5 in HANDOFF.md and re-run the test command in section 4.
    ```
    *(Tip: if you prefer chatting in another language such as Vietnamese, append `Reply to me in brief Vietnamese.` to Steps 1–3 while keeping `HANDOFF.md` in concise English.)*
 
