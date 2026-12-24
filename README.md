@@ -70,12 +70,12 @@ python gemini_fan.py test    # Run the built-in unit & security test suite
 
 ## Pairing Gemini Fan with Antigravity (Token-Saving Workflow)
 
-Copy [HANDOFF.example.md](HANDOFF.example.md) to `HANDOFF.md` in your project root and repeat this lightweight 4-step loop. Keeping `HANDOFF.md` in concise English bullet points (<=30 lines) trims an extra ~25–40% off plan tokens while you can still chat in your preferred language.
+Copy [HANDOFF.example.md](HANDOFF.example.md) to `HANDOFF.md` in your project root and repeat this lightweight 4-step loop. Keeping `HANDOFF.md` in concise, high-signal English bullet points (no fluff or pasted code blocks, scaled naturally to task size) trims an extra ~25–40% off plan tokens without losing implementation accuracy, while you can still chat in your preferred language.
 
-1. **Gemini web** *(explore codebase & write a concise plan)*:
+1. **Gemini web** *(explore codebase & write a concise, high-signal plan)*:
    ```text
    @Gemini_Fan survey <WORKSPACE_PATH> for: [TASK].
-   Write a concise bullet-point plan (English only, <=30 lines: goal, exact file+lines, edits, test cmd) to <WORKSPACE_PATH>\HANDOFF.md via apply_patches.
+   Write a concise, high-signal bullet-point plan (English only, no fluff; include goal, exact file+lines, key edge cases, edits, test cmd) to <WORKSPACE_PATH>\HANDOFF.md via apply_patches.
    ```
 2. **Antigravity** *(open a fresh chat)*:
    ```text
