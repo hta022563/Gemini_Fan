@@ -19,9 +19,10 @@ Designed to pair seamlessly with **Antigravity**, Gemini Fan lets you offload he
   - `workspace.py` — six guarded MCP tools with structured, concise outputs and automatic snapshot rotation.
   - `mcp_entry.py` — Streamable-HTTP MCP server (`mcp>=2,<3`).
   - `dashboard.py` + `ui/dashboard.html` — **Gemini Fan Studio** (`http://127.0.0.1:8766`).
-- **Gemini Fan Studio (1-Click Local Web Manager)**:
-  - Start, stop, and restart the MCP bridge and Cloudflare Quick Tunnel from your browser.
+- **Gemini Fan Studio & Web IDE (1-Click Local Web Manager)**:
+  - Start, stop, and restart the MCP bridge, Web IDE, and Cloudflare Quick Tunnel (`--protocol http2`, auto-starting MCP if stopped) from your browser.
   - Automatically captures `https://<random>.trycloudflare.com/mcp`, whitelists the tunnel hostname for DNS-rebinding protection, and provides 1-click copy.
+  - Built-in **4-Step Gemini Fan Handoff bar** in the Web IDE chat (`1. Plan (Gemini)` → `2. Code (AG)` → `3. Review (Gemini)` → `4. Fix (AG)`) that sends clean `@Gemini_Fan` MCP prompts directly to Gemini web.
   - Manage approved `Workspaces` (with native Windows folder picker), toggle 1-click **Read & Markdown-Only (`.md`)** vs **Full Write** mode, toggle `exec_shell`, configure `shell_allowlist`, detect port conflicts before launch, and monitor live **Activity Journal** & **Console** tabs.
 - **Zero-overlap Antigravity workflow**:
   - Use a shared `HANDOFF.md` file so Gemini web handles repo exploration, planning, and cross-review while Antigravity executes focused edits and tests on a clean context.
@@ -80,25 +81,25 @@ Copy [HANDOFF.example.md](HANDOFF.example.md) to `HANDOFF.md` in your project ro
 1. **Gemini web** *(explore codebase & write exact coordinates to `HANDOFF.md`)*:
    ```text
    @Gemini_Fan survey <WORKSPACE_PATH> for: [TASK].
-   Write a high-signal English plan to <WORKSPACE_PATH>\HANDOFF.md via write_file (overwrite=True) with:
-   1) Goal (1-2 bullets)
+   Write a detailed English plan to <WORKSPACE_PATH>\HANDOFF.md via write_file (overwrite=True) with:
+   1) Goal
    2) Exact files + line ranges + function/symbol names
    3) Exact code changes & edge cases (enough so the coder does NOT need to re-search the repo)
    4) Exact test/verify command
    ```
 2. **Antigravity** *(open a fresh chat or run `/compact` first)*:
    ```text
-   Read HANDOFF.md, open only the listed files and line ranges (do not re-scan the repo), apply the edits in parallel, run the exact test command in section 4, and report results briefly (<=5 lines).
+   Read HANDOFF.md, open only the listed files and line ranges (do not re-scan the repo), apply the edits in parallel, run the exact test command in section 4, and report the results.
    ```
 3. **Gemini web** *(optional independent cross-review)*:
    ```text
-   @Gemini_Fan read <WORKSPACE_PATH>\HANDOFF.md and review the edited files for bugs/edge cases. Append concise English bullets to section 5 of HANDOFF.md.
+   @Gemini_Fan read <WORKSPACE_PATH>\HANDOFF.md and review the edited files for bugs/edge cases. Append your review notes to section 5 of HANDOFF.md.
    ```
 4. **Antigravity** *(only if section 5 flags issues)*:
    ```text
    Address section 5 in HANDOFF.md and re-run the test command in section 4.
    ```
-   *(Tip: if you prefer chatting in another language such as Vietnamese, append `Reply to me in brief Vietnamese.` to Steps 1–3 while keeping `HANDOFF.md` in concise English.)*
+   *(Tip: if you prefer chatting in another language such as Vietnamese, append `Reply to me in Vietnamese.` to Steps 1–3 while keeping `HANDOFF.md` in English.)*
 
 ---
 
