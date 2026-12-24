@@ -120,24 +120,6 @@
     th { color: var(--muted); font-size: 12px; }
     .mono { font-family: var(--mono); }
     .scroll { max-height: 300px; overflow-y: auto; }
-    .hub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    @media (max-width: 860px) { .hub-grid { grid-template-columns: 1fr; } }
-    textarea {
-      width: 100%; background: #091419; border: 1px solid var(--line); color: var(--ink);
-      border-radius: 10px; padding: 10px 12px; font-size: 13px; font-family: var(--sans);
-      outline: none; resize: vertical; min-height: 76px;
-    }
-    textarea:focus { border-color: var(--brand); }
-    .handoff-view {
-      background: #060d10; border: 1px solid var(--line); border-radius: 10px;
-      padding: 12px; font-family: var(--mono); font-size: 12px; line-height: 1.5;
-      height: 245px; overflow-y: auto; white-space: pre-wrap; word-break: break-word; color: #d6eef0;
-      transition: border-color 0.25s ease, box-shadow 0.25s ease;
-    }
-    .handoff-view.flash {
-      border-color: var(--ok);
-      box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.28);
-    }
     .toast {
       position: fixed; right: 20px; bottom: 20px; background: #102a33;
       border: 1px solid var(--brand); color: var(--ink); padding: 10px 16px;
@@ -266,59 +248,12 @@
       </div>
     </div>
 
-    <div class="panel" style="margin-bottom:18px;">
-      <div class="panel-head">
-        <h2 class="panel-title">Handoff Hub — Quy trình Gemini web ↔ Antigravity (tối ưu ~70–80% quota)</h2>
-        <span id="hub-pill" class="pill">Đang kiểm tra...</span>
-      </div>
-
-      <div class="hub-grid">
-        <div>
-          <div class="field">
-            <label for="hub-ws">1. Chọn Workspace</label>
-            <div class="row" style="margin-bottom:0;">
-              <select id="hub-ws" onchange="syncHandoff(true)"></select>
-              <button class="sm" onclick="openHubWorkspace()">Mở thư mục</button>
-              <button class="sm" onclick="initHandoffFile()">Tạo HANDOFF.md</button>
-            </div>
-          </div>
-
-          <div class="field">
-            <label for="hub-task">2. Mô tả task ngắn gọn (tiếng Việt)</label>
-            <textarea id="hub-task" placeholder="VD: Thêm tỉ lệ rơi sticker khi các con đánh nhau..."></textarea>
-          </div>
-
-          <div class="actions" style="margin-bottom:10px;">
-            <button class="primary" onclick="copyStep1Prompt()">Copy Bước 1 (Gemini web)</button>
-            <button onclick="copyStep2Prompt()">Copy Bước 2 (Antigravity IDE)</button>
-            <button onclick="copyStep3Prompt()">Copy Bước 3 (Review)</button>
-            <button onclick="copyStep4Prompt()">Copy Bước 4 (Sửa mục 5)</button>
-          </div>
-
-          <div class="actions" style="align-items:center;">
-            <button id="btn-agy-run" class="primary" disabled onclick="runAgyCli()">Chạy Antigravity (CLI)</button>
-            <button id="btn-agy-stop" class="danger" disabled onclick="stopAgyCli()">Dừng CLI</button>
-            <span id="agy-hint" class="hint" style="margin-top:0;">Đang kiểm tra `agy` CLI...</span>
-          </div>
-        </div>
-
-        <div>
-          <div class="panel-head" style="margin-bottom:8px;">
-            <span style="font-size:12.5px;color:var(--muted);" id="handoff-meta">HANDOFF.md — realtime</span>
-            <button class="sm" onclick="copyHandoffContent()">Copy nội dung</button>
-          </div>
-          <div id="handoff-view" class="handoff-view">(Chưa có file HANDOFF.md trong workspace này.)</div>
-        </div>
-      </div>
-    </div>
-
     <div class="panel">
       <div class="tabs">
         <button class="tab active" data-t="journal" onclick="openTab('journal')">Nhật ký hoạt động (Activity Journal)</button>
         <button class="tab" data-t="mcp-log" onclick="openTab('mcp-log')">MCP Console</button>
         <button class="tab" data-t="tun-log" onclick="openTab('tun-log')">Tunnel Console</button>
         <button class="tab" data-t="ide-log" onclick="openTab('ide-log')">IDE Console</button>
-        <button class="tab" data-t="agy-log" onclick="openTab('agy-log')">Antigravity CLI</button>
       </div>
 
       <div id="view-journal">
@@ -344,7 +279,6 @@
       <div id="view-mcp-log" style="display:none;"><div id="mcp-console" class="console"></div></div>
       <div id="view-tun-log" style="display:none;"><div id="tun-console" class="console"></div></div>
       <div id="view-ide-log" style="display:none;"><div id="ide-console" class="console"></div></div>
-      <div id="view-agy-log" style="display:none;"><div id="agy-console" class="console"></div></div>
     </div>
   </div>
 
@@ -352,7 +286,6 @@
 
   <script>
     let cfgState = null, pubUrl = null, journalData = [], dirty = false;
-    let handoffMtimeMap = {}, lastHandoffContent = '', agyInstalled = false, agyRunning = false;
 
     function notify(msg) {
       const t = document.getElementById('toast');
@@ -380,7 +313,6 @@
       document.getElementById('view-mcp-log').style.display = name === 'mcp-log' ? '' : 'none';
       document.getElementById('view-tun-log').style.display = name === 'tun-log' ? '' : 'none';
       document.getElementById('view-ide-log').style.display = name === 'ide-log' ? '' : 'none';
-      document.getElementById('view-agy-log').style.display = name === 'agy-log' ? '' : 'none';
     }
 
     ['cfg-mode', 'cfg-shell', 'cfg-allow', 'cfg-hosts', 'cfg-host', 'cfg-port'].forEach(id => {
@@ -452,17 +384,6 @@
       }
 
       drawWorkspaces(st.workspace_checks || []);
-      syncHubWorkspaces(cfgState.workspaces || []);
-
-      agyInstalled = !!(st.agy && st.agy.installed);
-      agyRunning = !!(st.agy && st.agy.running);
-      document.getElementById('btn-agy-run').disabled = !agyInstalled || agyRunning;
-      document.getElementById('btn-agy-stop').disabled = !agyRunning;
-      document.getElementById('agy-hint').textContent = agyRunning
-        ? `Đang chạy agy CLI (PID ${st.agy.pid})...`
-        : (agyInstalled
-          ? 'Đã tìm thấy `agy` CLI — bấm để chạy phiên mới.'
-          : 'Chưa có `agy` CLI trong PATH — dùng nút Copy Bước 2 cho IDE.');
 
       if (!dirty) {
         document.getElementById('cfg-mode').value = mode;
@@ -487,129 +408,6 @@
       document.getElementById('mcp-console').textContent = c.mcp.length ? c.mcp.join('\n') : '(Chưa có log MCP)';
       document.getElementById('tun-console').textContent = c.tunnel.length ? c.tunnel.join('\n') : '(Chưa có log Tunnel)';
       document.getElementById('ide-console').textContent = (c.ide && c.ide.length) ? c.ide.join('\n') : '(Chưa có log Web IDE)';
-      document.getElementById('agy-console').textContent = (c.agy && c.agy.length) ? c.agy.join('\n') : '(Chưa có log Antigravity CLI)';
-    }
-
-    function syncHubWorkspaces(workspaces) {
-      const sel = document.getElementById('hub-ws');
-      const prev = sel.value;
-      const list = workspaces || [];
-      const curOpts = Array.from(sel.options).map(o => o.value);
-      if (curOpts.length !== list.length || curOpts.some((v, i) => v !== list[i])) {
-        sel.innerHTML = list.map(w => `<option value="${esc(w)}">${esc(w)}</option>`).join('');
-        if (list.includes(prev)) sel.value = prev;
-      }
-    }
-
-    function selectedHubWs() {
-      return document.getElementById('hub-ws').value || (cfgState && cfgState.workspaces && cfgState.workspaces[0]) || '';
-    }
-
-    async function syncHandoff(silent = false) {
-      const ws = selectedHubWs();
-      if (!ws) return;
-      try {
-        const d = await callApi('/api/handoff?workspace=' + encodeURIComponent(ws));
-        const pill = document.getElementById('hub-pill');
-        const meta = document.getElementById('handoff-meta');
-        const view = document.getElementById('handoff-view');
-        if (!d.exists) {
-          pill.className = 'pill';
-          pill.textContent = 'Chưa có HANDOFF.md';
-          meta.textContent = `${ws}\\HANDOFF.md — chưa tạo`;
-          view.textContent = '(Chưa có file HANDOFF.md. Hãy dán Prompt Bước 1 vào Gemini web hoặc bấm "Tạo HANDOFF.md".)';
-          lastHandoffContent = '';
-          handoffMtimeMap[ws] = 0;
-          return;
-        }
-        const prevMtime = handoffMtimeMap[ws];
-        handoffMtimeMap[ws] = d.mtime;
-        lastHandoffContent = d.content || '';
-        const dt = new Date(d.mtime * 1000).toLocaleTimeString('vi-VN');
-        pill.className = 'pill ok';
-        pill.textContent = `HANDOFF.md sẵn sàng (${d.size_bytes} B)`;
-        meta.textContent = `Cập nhật lúc ${dt} • ${d.size_bytes} bytes`;
-        view.textContent = lastHandoffContent || '(File trống)';
-        if (!silent && prevMtime && d.mtime > prevMtime) {
-          view.classList.add('flash');
-          setTimeout(() => view.classList.remove('flash'), 1600);
-          notify('HANDOFF.md vừa được cập nhật — sẵn sàng chuyển sang Antigravity!');
-        }
-      } catch (e) {
-        document.getElementById('hub-pill').className = 'pill err';
-        document.getElementById('hub-pill').textContent = 'Lỗi đọc HANDOFF.md';
-      }
-    }
-
-    function copyStep1Prompt() {
-      const ws = selectedHubWs();
-      if (!ws) return notify('Hãy chọn Workspace trước.');
-      const task = document.getElementById('hub-task').value.trim() || '[MÔ TẢ TASK CỦA BẠN]';
-      const p = [
-        `@Gemini_Fan survey ${ws} for: ${task}`,
-        `Write a high-signal English plan to ${ws}\\HANDOFF.md via write_file (overwrite=True) with:`,
-        `1) Goal (1-2 bullets)`,
-        `2) Exact files + line ranges + function/symbol names`,
-        `3) Exact code changes & edge cases (enough so the coder does NOT need to re-search the repo)`,
-        `4) Exact test/verify command`,
-        `Reply to me in brief Vietnamese.`,
-      ].join('\n');
-      copyStr(p);
-    }
-
-    function copyStep2Prompt() {
-      const p = 'Đọc HANDOFF.md, chỉ mở đúng các file và khoảng dòng được nêu (không quét lại repo), sửa gộp song song rồi chạy đúng lệnh test trong mục 4. Trả lời kết quả ngắn gọn bằng tiếng Việt (tối đa 5 dòng).';
-      copyStr(p);
-    }
-
-    function copyStep3Prompt() {
-      const ws = selectedHubWs();
-      if (!ws) return notify('Hãy chọn Workspace trước.');
-      const p = `@Gemini_Fan read ${ws}\\HANDOFF.md and review the edited files for bugs/edge cases. Append concise English bullets to section 5 of HANDOFF.md. Reply to me in brief Vietnamese.`;
-      copyStr(p);
-    }
-
-    function copyStep4Prompt() {
-      const p = 'Sửa nốt theo mục 5 của HANDOFF.md rồi chạy lại lệnh test trong mục 4. Báo ngắn gọn kết quả bằng tiếng Việt.';
-      copyStr(p);
-    }
-
-    function copyHandoffContent() {
-      if (!lastHandoffContent) return notify('HANDOFF.md đang trống.');
-      copyStr(lastHandoffContent);
-    }
-
-    async function initHandoffFile() {
-      const ws = selectedHubWs();
-      if (!ws) return;
-      try {
-        const r = await callApi('/api/handoff/init', 'POST', { workspace: ws });
-        notify(r.created ? 'Đã tạo HANDOFF.md mẫu' : 'HANDOFF.md đã tồn tại');
-        await syncHandoff(true);
-      } catch (e) { notify('Lỗi: ' + e.message); }
-    }
-
-    async function openHubWorkspace() {
-      const ws = selectedHubWs();
-      if (!ws) return;
-      try { await callApi('/api/handoff/open', 'POST', { workspace: ws }); }
-      catch (e) { notify('Lỗi: ' + e.message); }
-    }
-
-    async function runAgyCli() {
-      const ws = selectedHubWs();
-      if (!ws) return;
-      try {
-        await callApi('/api/handoff/run-agy', 'POST', { workspace: ws });
-        notify('Đã khởi chạy Antigravity CLI...');
-        openTab('agy-log');
-        await syncAll();
-      } catch (e) { notify(e.message); }
-    }
-
-    async function stopAgyCli() {
-      try { await callApi('/api/handoff/stop-agy', 'POST'); notify('Đã dừng Antigravity CLI'); await syncAll(); }
-      catch (e) { notify(e.message); }
     }
 
     async function syncJournal() {
@@ -723,7 +521,7 @@
       await syncJournal();
     }
 
-    async function syncAll() { await syncState(); await Promise.all([syncHandoff(), syncConsole(), syncJournal()]); }
+    async function syncAll() { await Promise.all([syncState(), syncConsole(), syncJournal()]); }
     syncAll();
     setInterval(syncAll, 3000);
   </script>
