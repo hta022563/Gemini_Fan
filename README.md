@@ -22,7 +22,7 @@ Designed to pair seamlessly with **Antigravity**, Gemini Fan lets you offload he
 - **Gemini Fan Studio (1-Click Local Web Manager)**:
   - Start, stop, and restart the MCP bridge and Cloudflare Quick Tunnel from your browser.
   - Automatically captures `https://<random>.trycloudflare.com/mcp`, whitelists the tunnel hostname for DNS-rebinding protection, and provides 1-click copy.
-  - Manage approved `Workspaces` (with native Windows folder picker), toggle 1-click **Read-Only Mode** or `exec_shell`, configure `shell_allowlist`, detect port conflicts before launch, and monitor live **Activity Journal** & **Console** tabs.
+  - Manage approved `Workspaces` (with native Windows folder picker), toggle 1-click **Read & Markdown-Only (`.md`)** vs **Full Write** mode, toggle `exec_shell`, configure `shell_allowlist`, detect port conflicts before launch, and monitor live **Activity Journal** & **Console** tabs.
 - **Zero-overlap Antigravity workflow**:
   - Use a shared `HANDOFF.md` file so Gemini web handles repo exploration, planning, and cross-review while Antigravity executes focused edits and tests on a clean context.
   - If Antigravity hits its quota limit mid-task, Gemini web can take over on the exact same local files with zero migration.
@@ -102,7 +102,7 @@ Copy [HANDOFF.example.md](HANDOFF.example.md) to `HANDOFF.md` in your project ro
 
 - **Strict canonical sandboxing**: every path is resolved canonically before validation; symlinks pointing outside approved workspaces or aliasing secret files are blocked.
 - **Sensitive file & folder protection**: blocks `.env`, `.env.*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.jks`, `*.keystore`, `id_rsa*`, `id_ed25519*`, `.npmrc`, `.netrc`, `.pypirc`, `.htpasswd`, `.ssh/`, `.aws/`, `.gnupg/`, `*secret*`, and `*credentials*`.
-- **1-click Read-Only Mode**: toggle `Read-Only Mode` in Studio (or set `GEMINI_FAN_READ_ONLY=1`) to hard-block `write_file`, `apply_patches`, and `exec_shell` while keeping inspection and search active.
+- **Write Policy (`md_only` / `full` / `read_only`)**: toggle **Read & Markdown-Only (`.md`)** in Studio (or set `GEMINI_FAN_WRITE_MODE=md_only`) so Gemini web can inspect the repo and write/update `.md` handoff plans (`HANDOFF.md`) while hard-blocking edits to source code files and `exec_shell`.
 - **Protected internals**: `write_file` and `apply_patches` refuse writes inside `.git/` and `.gemini_fan_snapshots/`, reject binary files, and automatically rotate `.gemini_fan_snapshots/` to keep the 20 most recent backups per workspace.
 - **Hardened shell execution**: `exec_shell` is **disabled by default**, scrubs secret-like host environment variables (`*KEY*`, `*SECRET*`, `*TOKEN*`, `*PASSWORD*`, `AWS_*`, etc.), supports prefix allowlisting (`GEMINI_FAN_SHELL_ALLOWLIST`), and kills the full process tree on timeout.
 - **Local-only Studio**: `Gemini Fan Studio` binds strictly to `127.0.0.1:8766` with `Host` and `Origin` validation to defend against CSRF and DNS rebinding — never expose port `8766` to a public tunnel.
