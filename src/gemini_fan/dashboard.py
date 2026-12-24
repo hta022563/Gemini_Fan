@@ -259,8 +259,11 @@ class StudioRuntime:
         self.mcp.terminate()
 
     def restart_mcp(self) -> None:
+        cfg = read_cfg()
         self.mcp.terminate()
-        time.sleep(0.3)
+        deadline = time.time() + 4.0
+        while time.time() < deadline and _is_port_in_use(cfg["bind_host"], cfg["bind_port"]):
+            time.sleep(0.15)
         self.start_mcp()
 
     def start_tunnel(self) -> None:
@@ -364,8 +367,14 @@ def _probe_mcp(url: str) -> dict[str, Any]:
     return {"ok": True, "server_name": sinfo.get("name"), "tools": tools, "latency_ms": ms}
 
 
+_PICKER_LOCK = threading.Lock()
+
+
 async def page_home(_req: Request) -> Response:
-    return HTMLResponse(UI_HTML.read_text(encoding="utf-8"))
+    return HTMLResponse(
+        UI_HTML.read_text(encoding="utf-8"),
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 async def ep_state(_req: Request) -> JSONResponse:
@@ -423,23 +432,43 @@ async def ep_save_config(req: Request) -> JSONResponse:
 async def ep_pick_folder(_req: Request) -> JSONResponse:
     if os.name != "nt":
         return JSONResponse({"ok": False, "error": "Chỉ hỗ trợ hộp thoại chọn thư mục trên Windows."}, status_code=400)
-    script = (
-        "Add-Type -AssemblyName System.Windows.Forms; "
-        "$d = New-Object System.Windows.Forms.FolderBrowserDialog; "
-        "$d.Description = 'Chọn thư mục dự án cho Gemini Fan'; "
-        "$d.UseDescriptionForTitle = $true; "
-        "if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $d.SelectedPath }"
-    )
-    proc = await anyio.to_thread.run_sync(
-        lambda: subprocess.run(
-            ["powershell", "-NoProfile", "-STA", "-Command", script],
-            capture_output=True,
-            text=True,
-            timeout=120,
-            check=False,
+    if not _PICKER_LOCK.acquire(blocking=False):
+        return JSONResponse(
+            {"ok": False, "error": "Hộp thoại chọn thư mục đang mở — hãy kiểm tra thanh tác vụ (Taskbar)."},
+            status_code=409,
         )
+    script = (
+        "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); "
+        "Add-Type -AssemblyName System.Windows.Forms; "
+        "[System.Windows.Forms.Application]::EnableVisualStyles(); "
+        "$owner = New-Object System.Windows.Forms.Form; "
+        "$owner.TopMost = $true; "
+        "$owner.StartPosition = 'CenterScreen'; "
+        "$owner.Width = 1; $owner.Height = 1; $owner.ShowInTaskbar = $false; "
+        "$owner.Opacity = 0; $owner.Show(); $owner.Activate(); "
+        "$d = New-Object System.Windows.Forms.FolderBrowserDialog; "
+        "$d.Description = 'Chon thu muc du an cho Gemini Fan'; "
+        "$d.UseDescriptionForTitle = $true; "
+        "$d.ShowNewFolderButton = $true; "
+        "try { "
+        "  if ($d.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $d.SelectedPath } "
+        "} finally { $owner.Close(); $owner.Dispose(); $d.Dispose() }"
     )
-    return JSONResponse({"ok": True, "path": (proc.stdout or "").strip()})
+    try:
+        proc = await anyio.to_thread.run_sync(
+            lambda: subprocess.run(
+                ["powershell", "-NoProfile", "-STA", "-WindowStyle", "Hidden", "-Command", script],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=120,
+                check=False,
+            )
+        )
+        return JSONResponse({"ok": True, "path": (proc.stdout or "").strip()})
+    finally:
+        _PICKER_LOCK.release()
 
 
 async def ep_journal(req: Request) -> JSONResponse:

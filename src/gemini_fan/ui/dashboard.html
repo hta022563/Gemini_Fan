@@ -186,8 +186,8 @@
           <span class="pill">Sandbox</span>
         </div>
         <div class="row">
-          <input id="ws-input" type="text" placeholder="Dán đường dẫn tuyệt đối (VD: F:\MyApp)..." />
-          <button onclick="pickFolder()">Chọn...</button>
+          <input id="ws-input" type="text" placeholder="Dán đường dẫn tuyệt đối (VD: F:\MyApp)..." onkeydown="if(event.key==='Enter'){event.preventDefault();addWorkspace();}" />
+          <button id="btn-pick-folder" onclick="pickFolder()">Chọn...</button>
           <button class="primary" onclick="addWorkspace()">Thêm</button>
         </div>
         <div id="ws-list" class="ws-list"></div>
@@ -423,14 +423,32 @@
 
     async function mcpCmd(a) { try { await callApi('/api/mcp/' + a, 'POST'); notify('MCP: ' + a); await syncAll(); } catch (e) { notify('Lỗi: ' + e.message); } }
     async function tunCmd(a) { try { await callApi('/api/tunnel/' + a, 'POST'); notify('Tunnel: ' + a); await syncAll(); } catch (e) { notify('Lỗi: ' + e.message); } }
-    async function pickFolder() { try { const r = await callApi('/api/pick-folder', 'POST'); if (r.path) document.getElementById('ws-input').value = r.path; } catch (e) { notify(e.message); } }
+    async function pickFolder() {
+      const btn = document.getElementById('btn-pick-folder');
+      btn.disabled = true;
+      btn.textContent = 'Đang mở...';
+      try {
+        const r = await callApi('/api/pick-folder', 'POST');
+        if (r.path) {
+          document.getElementById('ws-input').value = r.path;
+          notify('Đã chọn: ' + r.path);
+        }
+      } catch (e) {
+        notify('Lỗi chọn thư mục: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Chọn...';
+      }
+    }
 
     async function addWorkspace() {
       const el = document.getElementById('ws-input');
-      const val = el.value.trim();
-      if (!val || !cfgState) return;
-      await pushCfg({ ...cfgState, workspaces: [...cfgState.workspaces, val], restart: true });
-      el.value = '';
+      const val = el.value.trim().replace(/^["']|["']$/g, '').trim();
+      if (!val) { notify('Hãy nhập hoặc chọn đường dẫn thư mục.'); return; }
+      if (!cfgState) await syncState();
+      if (!cfgState) { notify('Không tải được cấu hình hiện tại.'); return; }
+      const ok = await pushCfg({ ...cfgState, workspaces: [...cfgState.workspaces, val], restart: true });
+      if (ok) el.value = '';
     }
 
     async function removeWorkspace(i) {
@@ -463,7 +481,11 @@
         dirty = false;
         notify(payload.restart ? 'Đã lưu & khởi động lại MCP' : 'Đã lưu cấu hình');
         await syncAll();
-      } catch (e) { notify('Lỗi: ' + e.message); }
+        return true;
+      } catch (e) {
+        notify('Lỗi: ' + e.message);
+        return false;
+      }
     }
 
     async function probeMcp() {
