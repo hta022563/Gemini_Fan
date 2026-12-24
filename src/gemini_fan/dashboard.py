@@ -153,7 +153,7 @@ class SubprocessSlot:
         with self._lock:
             self._lines.append(line)
 
-    def launch(self, argv: list[str], env: dict[str, str] | None = None) -> None:
+    def launch(self, argv: list[str], env: dict[str, str] | None = None, cwd: Path | None = None) -> None:
         with self._lock:
             if self._proc is not None and self._proc.poll() is None:
                 return
@@ -165,7 +165,7 @@ class SubprocessSlot:
                 "encoding": "utf-8",
                 "errors": "replace",
                 "bufsize": 1,
-                "cwd": str(REPO_ROOT),
+                "cwd": str(cwd or REPO_ROOT),
                 "env": env,
             }
             if os.name == "nt":
@@ -217,11 +217,12 @@ class SubprocessSlot:
 
 
 class StudioRuntime:
-    """Coordinates the MCP server subprocess and optional cloudflared quick tunnel."""
+    """Coordinates the MCP server, optional cloudflared tunnel, and optional agy CLI."""
 
     def __init__(self) -> None:
         self.mcp = SubprocessSlot("mcp")
         self.tunnel = SubprocessSlot("tunnel")
+        self.agy = SubprocessSlot("agy")
         self.journal = ActivityJournal(DEFAULT_JOURNAL_PATH)
         self._lock = threading.Lock()
         self._tunnel_url: str | None = None
@@ -296,6 +297,20 @@ class StudioRuntime:
             self._tunnel_url = None
             self._tunnel_host = None
 
+    def find_agy_cli(self) -> str | None:
+        return shutil.which("agy") or shutil.which("antigravity")
+
+    def run_agy(self, workspace: str, prompt: str) -> None:
+        exe = self.find_agy_cli()
+        if not exe:
+            raise RuntimeError("Không tìm thấy Antigravity CLI (`agy`) trong PATH. Hãy dùng nút Copy Prompt Bước 2 để dán vào Antigravity IDE.")
+        ws = _resolve_approved_workspace(workspace)
+        self.agy.launch([exe, prompt], env=dict(os.environ), cwd=ws)
+        self.agy.push_line(f"[Studio] Workspace: {ws}")
+
+    def stop_agy(self) -> None:
+        self.agy.terminate()
+
     def state(self) -> dict[str, Any]:
         cfg = read_cfg()
         m_info = self.mcp.info()
@@ -303,6 +318,7 @@ class StudioRuntime:
             cfg["bind_host"], cfg["bind_port"]
         )
         t_info = self.tunnel.info()
+        agy_exe = self.find_agy_cli()
         with self._lock:
             t_url = self._tunnel_url if t_info["running"] else None
         return {
@@ -313,12 +329,18 @@ class StudioRuntime:
                 "mcp_url": f"{t_url}/mcp" if t_url else None,
                 "cloudflared_installed": shutil.which("cloudflared") is not None,
             },
+            "agy": {
+                **self.agy.info(),
+                "installed": agy_exe is not None,
+                "exe": agy_exe,
+            },
             "local_url": f"http://{cfg['bind_host']}:{cfg['bind_port']}/mcp",
             "config": cfg,
             "workspace_checks": [{"path": p, "exists": Path(p).is_dir()} for p in cfg["workspaces"]],
         }
 
     def close(self) -> None:
+        self.agy.terminate()
         self.tunnel.terminate()
         self.mcp.terminate()
 
@@ -403,8 +425,111 @@ async def ep_state(_req: Request) -> JSONResponse:
     return JSONResponse(runtime.state())
 
 
+def _resolve_approved_workspace(raw_ws: str) -> Path:
+    cfg = read_cfg()
+    approved = {Path(p).expanduser().resolve() for p in cfg["workspaces"]}
+    target = Path((raw_ws or "").strip()).expanduser().resolve()
+    if target not in approved:
+        raise ValueError("Workspace chưa nằm trong danh sách được phép.")
+    if not target.is_dir():
+        raise ValueError(f"Thư mục không tồn tại: {target}")
+    return target
+
+
 async def ep_console(_req: Request) -> JSONResponse:
-    return JSONResponse({"mcp": runtime.mcp.tail(), "tunnel": runtime.tunnel.tail()})
+    return JSONResponse({
+        "mcp": runtime.mcp.tail(),
+        "tunnel": runtime.tunnel.tail(),
+        "agy": runtime.agy.tail(),
+    })
+
+
+async def ep_handoff_read(req: Request) -> JSONResponse:
+    raw_ws = (req.query_params.get("workspace") or "").strip()
+    if not raw_ws:
+        cfg = read_cfg()
+        raw_ws = cfg["workspaces"][0] if cfg["workspaces"] else ""
+    try:
+        ws = _resolve_approved_workspace(raw_ws)
+    except ValueError as exc:
+        return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+
+    handoff = ws / "HANDOFF.md"
+    if not handoff.is_file():
+        return JSONResponse({
+            "ok": True,
+            "workspace": str(ws),
+            "path": str(handoff),
+            "exists": False,
+            "content": "",
+            "mtime": 0.0,
+            "size_bytes": 0,
+            "agy": {**runtime.agy.info(), "installed": runtime.find_agy_cli() is not None},
+        })
+    try:
+        st = handoff.stat()
+        text = handoff.read_text(encoding="utf-8", errors="replace")
+        if len(text) > 120_000:
+            text = text[:120_000] + "\n\n... [truncated for preview]"
+        return JSONResponse({
+            "ok": True,
+            "workspace": str(ws),
+            "path": str(handoff),
+            "exists": True,
+            "content": text,
+            "mtime": st.st_mtime,
+            "size_bytes": st.st_size,
+            "agy": {**runtime.agy.info(), "installed": runtime.find_agy_cli() is not None},
+        })
+    except OSError as exc:
+        return JSONResponse({"ok": False, "error": str(exc)}, status_code=500)
+
+
+async def ep_handoff_init(req: Request) -> JSONResponse:
+    try:
+        payload = await req.json()
+        ws = _resolve_approved_workspace(str(payload.get("workspace") or ""))
+        handoff = ws / "HANDOFF.md"
+        if handoff.exists() and not payload.get("overwrite", False):
+            return JSONResponse({"ok": True, "created": False, "path": str(handoff)})
+        tpl = REPO_ROOT / "HANDOFF.example.md"
+        content = tpl.read_text(encoding="utf-8") if tpl.is_file() else "# HANDOFF\n\n## 1. Goal\n- \n"
+        handoff.write_text(content, encoding="utf-8")
+        return JSONResponse({"ok": True, "created": True, "path": str(handoff)})
+    except Exception as exc:
+        return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+
+
+async def ep_handoff_open(req: Request) -> JSONResponse:
+    try:
+        payload = await req.json()
+        ws = _resolve_approved_workspace(str(payload.get("workspace") or ""))
+        if os.name == "nt":
+            os.startfile(str(ws))  # type: ignore[attr-defined]
+        else:
+            subprocess.Popen(["xdg-open", str(ws)])
+        return JSONResponse({"ok": True, "path": str(ws)})
+    except Exception as exc:
+        return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+
+
+async def ep_handoff_run_agy(req: Request) -> JSONResponse:
+    try:
+        payload = await req.json()
+        ws = str(payload.get("workspace") or "")
+        prompt = str(payload.get("prompt") or "").strip() or (
+            "Read HANDOFF.md, open only the listed files and line ranges (do not re-scan the repo), "
+            "apply the edits in parallel, run the exact test command in section 4, and report results briefly (<=5 lines)."
+        )
+        runtime.run_agy(ws, prompt)
+        return JSONResponse({"ok": True, "state": runtime.state()})
+    except Exception as exc:
+        return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+
+
+async def ep_handoff_stop_agy(_req: Request) -> JSONResponse:
+    runtime.stop_agy()
+    return JSONResponse({"ok": True, "state": runtime.state()})
 
 
 async def ep_mcp_action(req: Request) -> JSONResponse:
@@ -528,6 +653,11 @@ def create_studio_app(port: int = STUDIO_PORT) -> Starlette:
             Route("/favicon.ico", ep_logo),
             Route("/api/state", ep_state),
             Route("/api/console", ep_console),
+            Route("/api/handoff", ep_handoff_read, methods=["GET"]),
+            Route("/api/handoff/init", ep_handoff_init, methods=["POST"]),
+            Route("/api/handoff/open", ep_handoff_open, methods=["POST"]),
+            Route("/api/handoff/run-agy", ep_handoff_run_agy, methods=["POST"]),
+            Route("/api/handoff/stop-agy", ep_handoff_stop_agy, methods=["POST"]),
             Route("/api/mcp/{action:str}", ep_mcp_action, methods=["POST"]),
             Route("/api/tunnel/{action:str}", ep_tunnel_action, methods=["POST"]),
             Route("/api/config", ep_save_config, methods=["POST"]),
