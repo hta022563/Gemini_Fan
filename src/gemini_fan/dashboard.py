@@ -57,10 +57,18 @@ def _default_cfg() -> dict[str, Any]:
         "public_hosts": [],
         "bind_host": "127.0.0.1",
         "bind_port": 8765,
+        "write_mode": "md_only",
         "read_only": False,
         "allow_shell": False,
         "shell_allowlist": [],
     }
+
+
+def _normalize_write_mode(raw: Any, read_only_flag: bool = False) -> str:
+    val = str(raw or "").strip().lower()
+    if val in {"full", "md_only", "read_only"}:
+        return val
+    return "read_only" if read_only_flag else "full"
 
 
 def read_cfg() -> dict[str, Any]:
@@ -82,12 +90,15 @@ def read_cfg() -> dict[str, Any]:
         cfg["bind_port"] = min(max(int(cfg.get("bind_port", 8765)), 1), 65535)
     except (TypeError, ValueError):
         cfg["bind_port"] = 8765
-    cfg["read_only"] = bool(cfg.get("read_only", False))
+    mode = _normalize_write_mode(cfg.get("write_mode"), bool(cfg.get("read_only", False)))
+    cfg["write_mode"] = mode
+    cfg["read_only"] = mode == "read_only"
     cfg["allow_shell"] = bool(cfg.get("allow_shell", False))
     return cfg
 
 
 def write_cfg(data: dict[str, Any]) -> dict[str, Any]:
+    mode = _normalize_write_mode(data.get("write_mode"), bool(data.get("read_only", False)))
     clean = {
         "workspaces": list(dict.fromkeys(str(p).strip() for p in data.get("workspaces", []) if str(p).strip()))
         or [str(DEFAULT_WORKSPACE)],
@@ -96,7 +107,8 @@ def write_cfg(data: dict[str, Any]) -> dict[str, Any]:
         ),
         "bind_host": str(data.get("bind_host") or "127.0.0.1").strip() or "127.0.0.1",
         "bind_port": min(max(int(data.get("bind_port", 8765)), 1), 65535),
-        "read_only": bool(data.get("read_only", False)),
+        "write_mode": mode,
+        "read_only": mode == "read_only",
         "allow_shell": bool(data.get("allow_shell", False)),
         "shell_allowlist": list(
             dict.fromkeys(str(c).strip() for c in data.get("shell_allowlist", []) if str(c).strip())
@@ -242,7 +254,8 @@ class StudioRuntime:
         env["GEMINI_FAN_PUBLIC_HOSTS"] = ",".join(hosts)
         env["GEMINI_FAN_HOST"] = cfg["bind_host"]
         env["GEMINI_FAN_PORT"] = str(cfg["bind_port"])
-        env["GEMINI_FAN_READ_ONLY"] = "1" if cfg["read_only"] else "0"
+        env["GEMINI_FAN_WRITE_MODE"] = cfg["write_mode"]
+        env["GEMINI_FAN_READ_ONLY"] = "1" if cfg["write_mode"] == "read_only" else "0"
         env["GEMINI_FAN_ALLOW_SHELL"] = "1" if cfg["allow_shell"] else "0"
         env["GEMINI_FAN_SHELL_ALLOWLIST"] = ",".join(cfg["shell_allowlist"])
         return env

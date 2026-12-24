@@ -174,6 +174,29 @@ class GeminiFanSecurityAndToolTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ro_svc.exec_shell("echo hi", str(self.ws))
 
+    def test_md_only_mode_allows_markdown_and_blocks_code_and_shell(self) -> None:
+        md_svc = WorkspaceService(self.sandbox, self.shell_enabled, self.journal, write_mode="md_only")
+        handoff = self.ws / "HANDOFF.md"
+        created = json.loads(md_svc.write_file(str(handoff), "# Plan\n- step 1\n"))
+        self.assertTrue(created["ok"])
+
+        patched = json.loads(
+            md_svc.apply_patches(
+                json.dumps([{"file": str(handoff), "find": "step 1", "replace": "step 1 updated"}])
+            )
+        )
+        self.assertEqual(patched["applied"], 1)
+
+        # Code files and shell must be hard-blocked
+        with self.assertRaises(ValueError):
+            md_svc.write_file(str(self.ws / "hack.py"), "print(1)")
+        with self.assertRaises(ValueError):
+            md_svc.apply_patches(
+                json.dumps([{"file": str(self.ws / "app.py"), "find": "1.0.0", "replace": "9.9.9"}])
+            )
+        with self.assertRaises(ValueError):
+            md_svc.exec_shell("echo hi", str(self.ws))
+
     def test_snapshot_rotation_keeps_latest_limit(self) -> None:
         snap_root = self.ws / SNAPSHOT_FOLDER
         snap_root.mkdir(parents=True, exist_ok=True)

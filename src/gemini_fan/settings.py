@@ -55,6 +55,16 @@ class ResourceLimits:
 LIMITS = ResourceLimits()
 
 
+VALID_WRITE_MODES: frozenset[str] = frozenset({"full", "md_only", "read_only"})
+
+
+def _as_write_mode(value: str | None, fallback: str) -> str:
+    if value is None or not value.strip():
+        return fallback
+    norm = value.strip().lower()
+    return norm if norm in VALID_WRITE_MODES else fallback
+
+
 def _split_csv(value: str | None) -> list[str]:
     if not value:
         return []
@@ -97,6 +107,7 @@ class FanSettings:
     bind_port: int = 8765
     endpoint_path: str = "/mcp"
     journal_path: Path = DEFAULT_JOURNAL_PATH
+    write_mode: str = "full"
     read_only: bool = False
     allow_shell: bool = False
     shell_allowlist: tuple[str, ...] = field(default_factory=tuple)
@@ -140,6 +151,14 @@ class FanSettings:
 
         stored_ro = bool(stored.get("read_only", False))
         read_only = _as_bool(os.environ.get("GEMINI_FAN_READ_ONLY"), stored_ro)
+        stored_mode = _as_write_mode(
+            str(stored.get("write_mode") or ""),
+            "read_only" if stored_ro else "full",
+        )
+        write_mode = _as_write_mode(os.environ.get("GEMINI_FAN_WRITE_MODE"), stored_mode)
+        if read_only:
+            write_mode = "read_only"
+        read_only = write_mode == "read_only"
 
         stored_shell = bool(stored.get("allow_shell", False))
         allow_shell = _as_bool(os.environ.get("GEMINI_FAN_ALLOW_SHELL"), stored_shell)
@@ -163,6 +182,7 @@ class FanSettings:
             bind_host=bind_host,
             bind_port=bind_port,
             journal_path=journal_path,
+            write_mode=write_mode,
             read_only=read_only,
             allow_shell=allow_shell,
             shell_allowlist=shell_allow,
@@ -174,6 +194,7 @@ class FanSettings:
             "public_hosts": list(self.public_hosts),
             "bind_host": self.bind_host,
             "bind_port": self.bind_port,
+            "write_mode": self.write_mode,
             "read_only": self.read_only,
             "allow_shell": self.allow_shell,
             "shell_allowlist": list(self.shell_allowlist),

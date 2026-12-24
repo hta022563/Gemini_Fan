@@ -111,18 +111,32 @@ class WorkspaceService:
         journal: ActivityJournal,
         *,
         read_only: bool = False,
+        write_mode: str | None = None,
     ) -> None:
         self._sandbox = sandbox
         self._shell = shell_policy
         self._journal = journal
-        self._read_only = read_only
+        if write_mode is not None:
+            self._write_mode = write_mode
+        else:
+            self._write_mode = "read_only" if read_only else "full"
+        self._read_only = self._write_mode == "read_only"
         self._shell_mutex = threading.Lock()
 
-    def _require_writable(self, action: str) -> None:
-        if self._read_only:
+    def _require_writable(self, action: str, target: Path | None = None) -> None:
+        if self._write_mode == "read_only":
             raise ValueError(
                 f"{action} is disabled while Read-Only Mode is enabled in Gemini Fan"
             )
+        if self._write_mode == "md_only":
+            if action == "exec_shell":
+                raise ValueError(
+                    "exec_shell is disabled while Markdown-Only (.md) Mode is enabled in Gemini Fan"
+                )
+            if target is not None and target.suffix.lower() != ".md":
+                raise ValueError(
+                    f"{action} blocked by Markdown-Only (.md) Mode: only .md files may be modified (got {target.name!r})"
+                )
 
     # ------------------------------------------------------------------
     # 1. inspect_directory
@@ -370,6 +384,7 @@ class WorkspaceService:
                 raise ValueError(f"content exceeds {LIMITS.max_write_file_bytes} bytes")
 
             target = self._sandbox.resolve_safe_path(file_path, write=True)
+            self._require_writable("write_file", target)
             root = self._sandbox.owner_root(target)
             if root is None:
                 raise ValueError("target path is outside approved workspaces")
@@ -438,6 +453,8 @@ class WorkspaceService:
         try:
             self._require_writable("apply_patches")
             patches = self._parse_patches(patches_json)
+            for patch in patches:
+                self._require_writable("apply_patches", patch.resolved_file)
             stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ")
 
             touched_roots = sorted(

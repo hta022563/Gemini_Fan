@@ -24,8 +24,14 @@ def build_mcp_server(settings: FanSettings | None = None) -> tuple[MCPServer, Fa
         sandbox=sandbox,
         shell_policy=shell_policy,
         journal=journal,
-        read_only=cfg.read_only,
+        write_mode=cfg.write_mode,
     )
+
+    mode_note = ""
+    if cfg.write_mode == "read_only":
+        mode_note = " Read-Only Mode is currently ACTIVE (write_file, apply_patches, exec_shell blocked)."
+    elif cfg.write_mode == "md_only":
+        mode_note = " Markdown-Only (.md) Mode is currently ACTIVE (only .md files can be written or patched; code files and exec_shell are blocked)."
 
     server = MCPServer(
         "Gemini Fan",
@@ -33,8 +39,7 @@ def build_mcp_server(settings: FanSettings | None = None) -> tuple[MCPServer, Fa
             "Gemini Fan local workspace bridge. Available tools: inspect_directory, "
             "view_file, find_in_files, write_file, apply_patches (with automatic snapshots), "
             "and exec_shell (when enabled). All operations are confined to approved "
-            "workspaces; secret files and .git internals are protected."
-            + (" Read-Only Mode is currently ACTIVE (write_file, apply_patches, exec_shell blocked)." if cfg.read_only else "")
+            "workspaces; secret files and .git internals are protected." + mode_note
         ),
     )
 
@@ -118,7 +123,7 @@ def run_mcp_server(settings: FanSettings | None = None) -> None:
     log = logging.getLogger("gemini_fan")
     log.info("Gemini Fan MCP listening on http://%s:%d%s", cfg.bind_host, cfg.bind_port, cfg.endpoint_path)
     log.info("Approved workspaces: %s", [str(w) for w in cfg.workspaces])
-    log.info("Read-only mode: %s | Shell execution enabled: %s", cfg.read_only, cfg.allow_shell)
+    log.info("Write mode: %s | Shell execution enabled: %s", cfg.write_mode, cfg.allow_shell)
 
     hosts = list(cfg.public_hosts)
     transport_security = TransportSecuritySettings(

@@ -140,7 +140,7 @@
         </div>
       </div>
       <div class="actions">
-        <button id="btn-ro-quick" onclick="toggleReadOnlyQuick()">Read-Only: TẮT</button>
+        <button id="btn-mode-quick" onclick="cycleWriteModeQuick()">Chế độ: Chỉ ghi .md</button>
         <button onclick="probeMcp()">Kiểm tra MCP</button>
         <button onclick="syncAll()">Làm mới</button>
       </div>
@@ -203,12 +203,13 @@
           <span id="shell-pill" class="pill ok">Shell: TẮT</span>
         </div>
 
-        <div class="toggle">
-          <div>
-            <b>Chế độ chỉ đọc (Read-Only Mode)</b>
-            <small>Khóa cứng write_file, apply_patches và exec_shell — an toàn 100% khi chỉ đọc/review code.</small>
-          </div>
-          <input id="cfg-ro" type="checkbox" />
+        <div class="field">
+          <label for="cfg-mode">Chế độ quyền ghi (Write Policy)</label>
+          <select id="cfg-mode">
+            <option value="md_only">Chỉ ghi file .md (Khuyên dùng với Antigravity — chặn sửa code &amp; shell)</option>
+            <option value="read_only">Chỉ đọc (Read-Only — khóa toàn bộ ghi &amp; shell)</option>
+            <option value="full">Đầy đủ (Cho phép sửa cả file code trong workspace)</option>
+          </select>
         </div>
 
         <div class="toggle">
@@ -311,7 +312,7 @@
       document.getElementById('view-tun-log').style.display = name === 'tun-log' ? '' : 'none';
     }
 
-    ['cfg-ro', 'cfg-shell', 'cfg-allow', 'cfg-hosts', 'cfg-host', 'cfg-port'].forEach(id => {
+    ['cfg-mode', 'cfg-shell', 'cfg-allow', 'cfg-hosts', 'cfg-host', 'cfg-port'].forEach(id => {
       document.getElementById(id).addEventListener('input', () => dirty = true);
       document.getElementById(id).addEventListener('change', () => dirty = true);
     });
@@ -350,9 +351,18 @@
         pw.textContent = '';
       }
 
-      const roBtn = document.getElementById('btn-ro-quick');
-      roBtn.textContent = cfgState.read_only ? 'Read-Only: ĐANG BẬT' : 'Read-Only: TẮT';
-      roBtn.className = cfgState.read_only ? 'primary' : '';
+      const mode = cfgState.write_mode || (cfgState.read_only ? 'read_only' : 'full');
+      const modeBtn = document.getElementById('btn-mode-quick');
+      if (mode === 'md_only') {
+        modeBtn.textContent = 'Chế độ: Chỉ ghi .md';
+        modeBtn.className = 'primary';
+      } else if (mode === 'read_only') {
+        modeBtn.textContent = 'Chế độ: Chỉ đọc';
+        modeBtn.className = 'primary';
+      } else {
+        modeBtn.textContent = 'Chế độ: Ghi đầy đủ';
+        modeBtn.className = '';
+      }
 
       const tp = document.getElementById('tun-pill');
       tp.className = 'pill ' + (st.tunnel.running ? 'ok' : '');
@@ -375,16 +385,19 @@
       drawWorkspaces(st.workspace_checks || []);
 
       if (!dirty) {
-        document.getElementById('cfg-ro').checked = !!cfgState.read_only;
+        document.getElementById('cfg-mode').value = mode;
         document.getElementById('cfg-shell').checked = !!cfgState.allow_shell;
         document.getElementById('cfg-allow').value = (cfgState.shell_allowlist || []).join(', ');
         document.getElementById('cfg-hosts').value = (cfgState.public_hosts || []).join(', ');
         document.getElementById('cfg-host').value = cfgState.bind_host || '127.0.0.1';
         document.getElementById('cfg-port').value = cfgState.bind_port || 8765;
         const sp = document.getElementById('shell-pill');
-        if (cfgState.read_only) {
+        if (mode === 'read_only') {
           sp.className = 'pill ok';
           sp.textContent = 'Chế độ: Chỉ đọc';
+        } else if (mode === 'md_only') {
+          sp.className = 'pill ok';
+          sp.textContent = 'Chế độ: Chỉ ghi .md';
         } else {
           sp.className = 'pill ' + (cfgState.allow_shell ? 'warn' : 'ok');
           sp.textContent = cfgState.allow_shell ? 'Shell: ĐANG BẬT' : 'Shell: TẮT (An toàn)';
@@ -459,19 +472,24 @@
       await pushCfg({ ...cfgState, workspaces: cfgState.workspaces.filter((_, idx) => idx !== i), restart: true });
     }
 
-    async function toggleReadOnlyQuick() {
+    async function cycleWriteModeQuick() {
       if (!cfgState) return;
-      await pushCfg({ ...cfgState, read_only: !cfgState.read_only, restart: true });
+      const order = ['md_only', 'read_only', 'full'];
+      const cur = cfgState.write_mode || (cfgState.read_only ? 'read_only' : 'full');
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      await pushCfg({ ...cfgState, write_mode: next, read_only: next === 'read_only', restart: true });
     }
 
     async function saveCfg(restart) {
       if (!cfgState) return;
+      const mode = document.getElementById('cfg-mode').value || 'md_only';
       await pushCfg({
         workspaces: cfgState.workspaces,
         public_hosts: document.getElementById('cfg-hosts').value.split(',').map(s => s.trim()).filter(Boolean),
         bind_host: document.getElementById('cfg-host').value.trim() || '127.0.0.1',
         bind_port: parseInt(document.getElementById('cfg-port').value, 10) || 8765,
-        read_only: document.getElementById('cfg-ro').checked,
+        write_mode: mode,
+        read_only: mode === 'read_only',
         allow_shell: document.getElementById('cfg-shell').checked,
         shell_allowlist: document.getElementById('cfg-allow').value.split(',').map(s => s.trim()).filter(Boolean),
         restart,
