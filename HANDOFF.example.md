@@ -1,17 +1,17 @@
-# HANDOFF — Gemini Fan ↔ Antigravity
+# HANDOFF — Gemini Fan <-> Antigravity
 
-## 1. Mục tiêu hiện tại
-- [Mô tả ngắn gọn 1–2 dòng]
+## 1. Goal
+- [1-2 concise English bullets]
 
-## 2. File & vị trí cần sửa
-- `path/to/file` (dòng X–Y): mô tả ngắn gọn
+## 2. Target Files & Lines
+- `path/to/file` (L10-L25): [exact change]
 
-## 3. Kế hoạch triển khai
-1. Bước 1
-2. Bước 2
+## 3. Edits
+- [step 1]
+- [step 2]
 
-## 4. Lệnh kiểm thử
-- `...`
+## 4. Test Command
+- `[exact test command]`
 
-## 5. Review & ghi chú sau khi sửa
-- [Ghi nhận bug / edge case / đề xuất tối ưu]
+## 5. Review & Notes
+- [bugs / edge cases / follow-ups appended after review]

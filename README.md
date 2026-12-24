@@ -70,24 +70,26 @@ python gemini_fan.py test    # Run the built-in unit & security test suite
 
 ## Pairing Gemini Fan with Antigravity (Token-Saving Workflow)
 
-Copy [HANDOFF.example.md](HANDOFF.example.md) to `HANDOFF.md` in your project root and repeat this lightweight 4-step loop:
+Copy [HANDOFF.example.md](HANDOFF.example.md) to `HANDOFF.md` in your project root and repeat this lightweight 4-step loop. Keeping `HANDOFF.md` in concise English bullet points (<=30 lines) trims an extra ~25–40% off plan tokens while you can still chat in your preferred language.
 
 1. **Gemini web** *(explore codebase & write a concise plan)*:
    ```text
-   @Gemini_Fan inspect [PROJECT_PATH] for task: [TASK]. Write a concise plan (<25 lines: files, line numbers, changes, test command) to HANDOFF.md.
+   @Gemini_Fan survey <WORKSPACE_PATH> for: [TASK].
+   Write a concise bullet-point plan (English only, <=30 lines: goal, exact file+lines, edits, test cmd) to <WORKSPACE_PATH>\HANDOFF.md via apply_patches.
    ```
 2. **Antigravity** *(open a fresh chat)*:
    ```text
-   Implement HANDOFF.md and run tests.
+   Read HANDOFF.md, implement the plan, run tests, and report results briefly.
    ```
 3. **Gemini web** *(independent cross-review)*:
    ```text
-   @Gemini_Fan read HANDOFF.md, review the modified files for bugs, edge cases, and optimizations, and write a brief summary in section 5 of HANDOFF.md.
+   @Gemini_Fan read <WORKSPACE_PATH>\HANDOFF.md and review the edited files for bugs/edge cases. Append concise English bullets to section 5 of HANDOFF.md.
    ```
 4. **Antigravity** *(if section 5 flags anything)*:
    ```text
    Address section 5 in HANDOFF.md and re-run tests.
    ```
+   *(Tip: if you prefer chatting in another language such as Vietnamese, append `Reply to me in brief Vietnamese.` to Steps 1–3 while keeping `HANDOFF.md` in concise English.)*
 
 ---
 
