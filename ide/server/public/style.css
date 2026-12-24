@@ -2537,6 +2537,48 @@ svg.lucide {
   color: var(--text-muted);
 }
 
+/* VS Code-style Explorer file type badges, folder dots & indent guides */
+.ag-tree-row {
+  position: relative;
+}
+.ag-tree-guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.06);
+  pointer-events: none;
+}
+.ag-ext-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  flex-shrink: 0;
+  line-height: 1;
+}
+.ag-folder-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  flex-shrink: 0;
+}
+.ag-folder-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1px solid #0b1120;
+}
+
 .ag-composer-footer {
   display: flex;
   align-items: center;

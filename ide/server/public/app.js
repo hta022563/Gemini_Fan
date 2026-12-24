@@ -438,10 +438,64 @@
     $("sbWorkspace").textContent = state.workspaceName || "workspace";
   }
 
+  function renderTreeFileBadge(filename) {
+    const ext = (String(filename || "").split(".").pop() || "").toLowerCase();
+    const map = {
+      js: { txt: "JS", color: "#facc15" },
+      mjs: { txt: "JS", color: "#facc15" },
+      cjs: { txt: "JS", color: "#facc15" },
+      jsx: { txt: "JX", color: "#38bdf8" },
+      ts: { txt: "TS", color: "#3b82f6" },
+      tsx: { txt: "TX", color: "#38bdf8" },
+      html: { txt: "</>", color: "#fb923c" },
+      htm: { txt: "</>", color: "#fb923c" },
+      css: { txt: "{ }", color: "#38bdf8" },
+      scss: { txt: "{ }", color: "#f472b6" },
+      json: { txt: "{ }", color: "#eab308" },
+      md: { txt: "M↓", color: "#38bdf8" },
+      py: { txt: "PY", color: "#4ade80" },
+      ps1: { txt: ">_", color: "#60a5fa" },
+      bat: { txt: ">_", color: "#4ade80" },
+      sh: { txt: "$_", color: "#4ade80" },
+      svg: { txt: "◇", color: "#f59e0b" },
+      png: { txt: "IMG", color: "#c084fc" },
+      jpg: { txt: "IMG", color: "#c084fc" },
+      jpeg: { txt: "IMG", color: "#c084fc" },
+      webp: { txt: "IMG", color: "#c084fc" }
+    };
+    const badge = map[ext];
+    if (badge) {
+      return `<span class="ag-ext-badge" style="color:${badge.color};">${badge.txt}</span>`;
+    }
+    const meta = fileIconMeta(filename);
+    return `<i data-lucide="${meta.icon}" class="w-3.5 h-3.5 ${meta.color} shrink-0"></i>`;
+  }
+
+  function folderDotColor(name) {
+    const low = String(name || "").toLowerCase();
+    if (low === "server" || low === "backend" || low === "api") return "#fb923c";
+    if (low === "core" || low === "src" || low === "lib") return "#38bdf8";
+    if (low === "public" || low === "ui" || low === "assets" || low === "styles") return "#a78bfa";
+    if (low === "node_modules" || low === "venv" || low === "venv2") return "#4ade80";
+    if (low === "extension" || low === "tests" || low === "test") return "#2dd4bf";
+    return "";
+  }
+
   function renderFileTree() {
     const container = $("fileTree");
+    const rootTitle = $("explorerRootTitle");
+    if (rootTitle) rootTitle.textContent = (state.workspaceName || "EXPLORER").toUpperCase();
     const filter = ($("fileFilterInput")?.value || "").trim().toLowerCase();
     container.innerHTML = "";
+
+    const renderGuides = (depth) => {
+      if (depth <= 0) return "";
+      let html = "";
+      for (let i = 0; i < depth; i++) {
+        html += `<span class="ag-tree-guide" style="left:${13 + i * 14}px;"></span>`;
+      }
+      return html;
+    };
 
     const renderNodes = (nodes, depth) => {
       for (const node of nodes || []) {
@@ -454,13 +508,19 @@
           if (!hasMatchingDescendant) continue;
 
           const isOpen = filter ? true : state.expandedDirs.has(node.path);
+          const dotColor = folderDotColor(node.name);
+          const isHiddenDir = node.name.startsWith(".");
           const row = document.createElement("div");
-          row.className = "ag-tree-row";
+          row.className = "ag-tree-row ag-tree-dir";
           row.style.paddingLeft = `${8 + depth * 14}px`;
           row.innerHTML = `
+            ${renderGuides(depth)}
             <i data-lucide="${isOpen ? "chevron-down" : "chevron-right"}" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
-            <i data-lucide="${isOpen ? "folder-open" : "folder"}" class="w-3.5 h-3.5 text-indigo-400 shrink-0"></i>
-            <span class="ag-tree-label">${escapeHtml(node.name)}</span>
+            <span class="ag-folder-icon-wrap">
+              <i data-lucide="${isOpen ? "folder-open" : "folder"}" class="w-3.5 h-3.5 ${isHiddenDir ? "text-slate-500" : "text-slate-400"} shrink-0"></i>
+              ${dotColor ? `<span class="ag-folder-dot" style="background:${dotColor};"></span>` : ""}
+            </span>
+            <span class="ag-tree-label ${isHiddenDir ? "text-slate-400" : ""}">${escapeHtml(node.name)}</span>
             <span class="ag-tree-actions">
               <button class="ag-tree-act-btn" data-act="newfile" title="Tạo tệp trong thư mục này">+</button>
               <button class="ag-tree-act-btn" data-act="delete" title="Xóa thư mục">×</button>
@@ -482,13 +542,13 @@
           if (isOpen) renderNodes(children, depth + 1);
         } else {
           if (filter && !node.path.toLowerCase().includes(filter)) continue;
-          const meta = fileIconMeta(node.path);
           const row = document.createElement("div");
           row.className = `ag-tree-row ${state.activeTabPath === node.path ? "selected" : ""}`;
           row.style.paddingLeft = `${22 + depth * 14}px`;
           row.title = node.path;
           row.innerHTML = `
-            <i data-lucide="${meta.icon}" class="w-3.5 h-3.5 ${meta.color} shrink-0"></i>
+            ${renderGuides(depth)}
+            ${renderTreeFileBadge(node.name)}
             <span class="ag-tree-label">${escapeHtml(node.name)}</span>
             <span class="ag-tree-actions">
               <button class="ag-tree-act-btn" data-act="pin" title="Ghim @file vào ngữ cảnh chat">@</button>
@@ -4142,6 +4202,10 @@
     $("btnNewFile").addEventListener("click", () => promptCreateFile(""));
     $("btnNewFolder").addEventListener("click", promptCreateFolder);
     $("btnRefreshTree").addEventListener("click", () => sendWs({ type: "REFRESH_TREE" }));
+    $("btnCollapseTree")?.addEventListener("click", () => {
+      state.expandedDirs.clear();
+      renderFileTree();
+    });
     $("fileFilterInput").addEventListener("input", renderFileTree);
 
     // Global Search

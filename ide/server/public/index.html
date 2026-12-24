@@ -145,7 +145,7 @@
         <!-- 1. EXPLORER PANE -->
         <section id="panelExplorer" class="ag-side-pane active">
           <div class="ag-pane-header">
-            <span class="ag-pane-title">EXPLORER</span>
+            <span class="ag-pane-title" id="explorerRootTitle">EXPLORER</span>
             <div class="ag-pane-actions">
               <button id="btnNewFile" class="ag-icon-btn-sm" type="button" title="Tạo tệp mới">
                 <i data-lucide="file-plus" class="w-3.5 h-3.5"></i>
@@ -155,6 +155,9 @@
               </button>
               <button id="btnRefreshTree" class="ag-icon-btn-sm" type="button" title="Làm mới cây thư mục">
                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              </button>
+              <button id="btnCollapseTree" class="ag-icon-btn-sm" type="button" title="Thu gọn tất cả thư mục">
+                <i data-lucide="copy-minus" class="w-3.5 h-3.5"></i>
               </button>
             </div>
           </div>
