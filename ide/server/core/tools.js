@@ -16,8 +16,19 @@ export const IGNORED_DIRS = new Set([
   "node_modules",
   ".git",
   ".gemini-ide",
+  ".gemini_fan_snapshots",
+  ".gradle",
   "dist",
+  "build",
   ".next",
+  ".nuxt",
+  ".turbo",
+  ".cache",
+  "coverage",
+  "target",
+  "venv",
+  "venv2",
+  ".venv",
   "__pycache__",
   ".DS_Store",
   "Thumbs.db"
@@ -699,7 +710,7 @@ export class ToolExecutor {
     }
   }
 
-  buildTreeObject(dir = this.getWorkspaceDir(), rel = "", depth = 0, budget = { count: 0 }) {
+  buildTreeObject(dir = this.getWorkspaceDir(), rel = "", depth = 0, budget = { count: 0, max: 4000 }) {
     if (depth > 10) return [];
     let entries;
     try {
@@ -714,9 +725,46 @@ export class ToolExecutor {
         return a.name.localeCompare(b.name);
       });
 
+    const maxBudget = Number(budget.max) || 4000;
     const nodes = [];
+
+    if (depth === 0) {
+      // Pass 1: luôn đảm bảo toàn bộ thư mục/tệp ở cấp gốc (src/, HANDOFF.md, package.json...) đều hiện đủ
+      for (const entry of entries) {
+        const entryPath = entry.name;
+        if (entry.isDirectory()) {
+          nodes.push({ name: entry.name, path: entryPath, type: "dir", children: [] });
+        } else if (entry.isFile()) {
+          let size = 0;
+          try {
+            size = fs.statSync(path.join(dir, entry.name)).size;
+          } catch {
+            // Bỏ qua.
+          }
+          nodes.push({ name: entry.name, path: entryPath, type: "file", size });
+        }
+        budget.count++;
+      }
+      // Pass 2: chia đều ngân sách cho từng thư mục gốc (ưu tiên src/core/server/app trước) để không bị android/raw_assets ăn hết quota
+      const priorityDirs = new Set(["src", "app", "server", "client", "core", "lib", "extension", "public", "scripts"]);
+      const dirNodes = nodes.filter((n) => n.type === "dir");
+      dirNodes.sort((a, b) => {
+        const pa = priorityDirs.has(a.name.toLowerCase()) ? 0 : 1;
+        const pb = priorityDirs.has(b.name.toLowerCase()) ? 0 : 1;
+        return pa - pb;
+      });
+      for (const node of dirNodes) {
+        if (budget.count >= maxBudget) break;
+        const perDirCap = priorityDirs.has(node.name.toLowerCase()) ? 1200 : 250;
+        const subBudget = { count: 0, max: Math.min(perDirCap, maxBudget - budget.count) };
+        node.children = this.buildTreeObject(path.join(dir, node.name), node.path, 1, subBudget);
+        budget.count += subBudget.count;
+      }
+      return nodes;
+    }
+
     for (const entry of entries) {
-      if (budget.count >= 3000) break;
+      if (budget.count >= maxBudget) break;
       budget.count++;
       const entryPath = rel ? `${rel}/${entry.name}` : entry.name;
       if (entry.isDirectory()) {
