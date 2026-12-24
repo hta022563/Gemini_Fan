@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Gemini Web Antigravity IDE Bridge (Ultimate)",
+  "version": "4.9.4",
+  "description": "Cầu nối Chrome Extension (Manifest V3) chống sleep, hỗ trợ Multi-Tab, Upload File, Bảo toàn Code & Watchdog cho Gemini Web Antigravity IDE.",
+  "permissions": [
+    "tabs",
+    "scripting",
+    "storage",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://gemini.google.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://gemini.google.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "gemini-web-antigravity-server",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test-suite.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

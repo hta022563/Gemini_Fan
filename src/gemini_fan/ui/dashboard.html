@@ -158,6 +158,7 @@
         </div>
       </div>
       <div class="actions">
+        <a href="/ide" style="text-decoration:none;"><button class="primary" type="button">Mở Web IDE</button></a>
         <button id="btn-mode-quick" onclick="toggleWriteModeQuick()">Chế độ: Đọc &amp; ghi .md</button>
         <button onclick="probeMcp()">Kiểm tra MCP</button>
         <button onclick="syncAll()">Làm mới</button>
@@ -316,6 +317,7 @@
         <button class="tab active" data-t="journal" onclick="openTab('journal')">Nhật ký hoạt động (Activity Journal)</button>
         <button class="tab" data-t="mcp-log" onclick="openTab('mcp-log')">MCP Console</button>
         <button class="tab" data-t="tun-log" onclick="openTab('tun-log')">Tunnel Console</button>
+        <button class="tab" data-t="ide-log" onclick="openTab('ide-log')">IDE Console</button>
         <button class="tab" data-t="agy-log" onclick="openTab('agy-log')">Antigravity CLI</button>
       </div>
 
@@ -341,6 +343,7 @@
 
       <div id="view-mcp-log" style="display:none;"><div id="mcp-console" class="console"></div></div>
       <div id="view-tun-log" style="display:none;"><div id="tun-console" class="console"></div></div>
+      <div id="view-ide-log" style="display:none;"><div id="ide-console" class="console"></div></div>
       <div id="view-agy-log" style="display:none;"><div id="agy-console" class="console"></div></div>
     </div>
   </div>
@@ -376,6 +379,7 @@
       document.getElementById('view-journal').style.display = name === 'journal' ? '' : 'none';
       document.getElementById('view-mcp-log').style.display = name === 'mcp-log' ? '' : 'none';
       document.getElementById('view-tun-log').style.display = name === 'tun-log' ? '' : 'none';
+      document.getElementById('view-ide-log').style.display = name === 'ide-log' ? '' : 'none';
       document.getElementById('view-agy-log').style.display = name === 'agy-log' ? '' : 'none';
     }
 
@@ -482,6 +486,7 @@
       const c = await callApi('/api/console');
       document.getElementById('mcp-console').textContent = c.mcp.length ? c.mcp.join('\n') : '(Chưa có log MCP)';
       document.getElementById('tun-console').textContent = c.tunnel.length ? c.tunnel.join('\n') : '(Chưa có log Tunnel)';
+      document.getElementById('ide-console').textContent = (c.ide && c.ide.length) ? c.ide.join('\n') : '(Chưa có log Web IDE)';
       document.getElementById('agy-console').textContent = (c.agy && c.agy.length) ? c.agy.join('\n') : '(Chưa có log Antigravity CLI)';
     }
 

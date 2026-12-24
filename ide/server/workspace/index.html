@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chúc Mừng Năm Mới - Tết Đinh Mùi 2027</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="fireworksCanvas"></canvas>
+
+  <div class="skyline" aria-hidden="true"></div>
+
+  <div id="uiLayer" class="ui-layer">
+    <header class="hero-header">
+      <div class="badge">XUÂN ĐINH MÙI • 2027</div>
+      <h1 class="main-title">Chúc Mừng Năm Mới 2027</h1>
+      <p class="subtitle">Chạm hoặc kéo trên bầu trời để tự tay bắn pháo hoa đón Giao Thừa</p>
+
+      <div id="countdownBox" class="countdown-box">
+        <div class="time-unit">
+          <span id="days">00</span>
+          <label>Ngày</label>
+        </div>
+        <div class="time-sep">:</div>
+        <div class="time-unit">
+          <span id="hours">00</span>
+          <label>Giờ</label>
+        </div>
+        <div class="time-sep">:</div>
+        <div class="time-unit">
+          <span id="minutes">00</span>
+          <label>Phút</label>
+        </div>
+        <div class="time-sep">:</div>
+        <div class="time-unit">
+          <span id="seconds">00</span>
+          <label>Giây</label>
+        </div>
+      </div>
+      <div id="countdownStatus" class="countdown-status">Đếm ngược đến Giao Thừa Tết Nguyên Đán (06/02/2027)</div>
+    </header>
+
+    <div id="bigCountdownOverlay" class="big-countdown hidden">5</div>
+
+    <div id="wishModal" class="wish-modal hidden" role="dialog" aria-modal="true" aria-labelledby="wishTitle">
+      <div class="wish-card">
+        <div class="wish-seal">福</div>
+        <h2 id="wishTitle">Lộc Xuân Đinh Mùi 2027</h2>
+        <p id="wishText" class="wish-text"></p>
+        <button id="closeWishBtn" class="btn btn-gold" type="button">Nhận Lộc &amp; Bắn Pháo Hoa</button>
+      </div>
+    </div>
+
+    <footer class="control-dock">
+      <button id="toggleAutoBtn" class="btn btn-active" type="button">Tự Động: BẬT</button>
+      <button id="finaleBtn" class="btn btn-gold" type="button">Đại Tiệc Pháo Hoa</button>
+      <button id="demoCountdownBtn" class="btn" type="button">Thử Giao Thừa (5s)</button>
+      <select id="shapeSelect" class="select-control" aria-label="Chọn kiểu pháo hoa">
+        <option value="random">Kiểu: Ngẫu Nhiên</option>
+        <option value="chrysanthemum">Hoa Cúc Vàng</option>
+        <option value="willow">Liễu Rủ Ngân Hà</option>
+        <option value="ring">Vòng Tròn Ánh Sáng</option>
+        <option value="heart">Trái Tim Xuân</option>
+        <option value="double">Pháo Nổ Kép</option>
+      </select>
+      <button id="wishBtn" class="btn btn-red" type="button">🧧 Rút Lì Xì</button>
+      <button id="soundBtn" class="btn" type="button">🔊 Âm Thanh: BẬT</button>
+      <button id="hideUiBtn" class="btn btn-ghost" type="button">Ẩn Giao Diện</button>
+    </footer>
+  </div>
+
+  <button id="showUiBtn" class="show-ui-btn hidden" type="button">Hiện Giao Diện</button>
+
+  <script src="script.js"></script>
+</body>
+</html>

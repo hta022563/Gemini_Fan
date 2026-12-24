@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Antigehihi — Gemini Web Coding IDE</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/styles/github-dark-dimmed.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/highlight.min.js"></script>
+
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body class="ag-body">
+  <div id="appShell" class="ag-shell">
+    <!-- ================================================================ -->
+    <!-- TOP TITLEBAR (38px — Antigravity Clean Chrome)                   -->
+    <!-- ================================================================ -->
+    <header class="ag-titlebar">
+      <div class="ag-titlebar-left">
+        <div class="ag-brand" title="Gemini Web Antigehihi IDE (Ultimate Edition)">
+          <span class="ag-brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none">
+              <defs>
+                <linearGradient id="agBrandGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#818CF8" />
+                  <stop offset="55%" stop-color="#6366F1" />
+                  <stop offset="100%" stop-color="#34D399" />
+                </linearGradient>
+              </defs>
+              <path d="M12 2.5L20.5 19.5H16.2L12 10.9L7.8 19.5H3.5L12 2.5Z" fill="url(#agBrandGrad)" />
+              <circle cx="12" cy="17.8" r="2.1" fill="#E2E8F0" />
+            </svg>
+          </span>
+          <span class="ag-brand-name">Antigehihi</span>
+          <span class="ag-brand-badge">Web Bridge</span>
+        </div>
+
+        <span class="ag-titlebar-sep">/</span>
+
+        <!-- Workspace Switcher Pill -->
+        <div class="ag-popover-anchor">
+          <button id="btnWorkspacePill" class="ag-workspace-pill" type="button" title="Đổi thư mục dự án (Workspace)">
+            <i data-lucide="folder-git-2" class="w-3.5 h-3.5 text-indigo-400 shrink-0"></i>
+            <span id="workspaceNameLabel" class="truncate max-w-[170px]">workspace</span>
+            <i data-lucide="chevron-down" class="w-3 h-3 opacity-60 shrink-0"></i>
+          </button>
+
+          <div id="workspacePopover" class="ag-popover ag-workspace-popover hidden">
+            <div class="ag-popover-header">
+              <span>Workspace hiện tại</span>
+              <span class="ag-muted-tag">Local FS</span>
+            </div>
+            <div class="p-3 space-y-2.5">
+              <div id="workspaceCurrentPath" class="ag-mono-path" title=""></div>
+              <input
+                id="workspacePathInput"
+                type="text"
+                class="ag-input w-full font-mono text-xs"
+                placeholder="Nhập đường dẫn thư mục (VD: F:\MyProject)"
+              />
+              <div class="flex items-center justify-between gap-2 pt-0.5">
+                <label class="flex items-center gap-2 text-[11px] text-slate-400 cursor-pointer select-none min-w-0">
+                  <input id="chkCreateWorkspace" type="checkbox" class="accent-indigo-500 shrink-0" />
+                  <span class="truncate">Tự động tạo thư mục nếu chưa tồn tại</span>
+                </label>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button id="btnPickWorkspaceFolder" type="button" class="ag-btn-ghost text-xs px-2.5" title="Duyệt thư mục trên máy tính">Chọn...</button>
+                  <button id="btnOpenWorkspace" type="button" class="ag-btn-primary text-xs px-3">Mở</button>
+                </div>
+              </div>
+              <div id="folderBrowserPanel" class="ag-folder-browser hidden">
+                <div id="folderBrowserDrives" class="ag-folder-drives"></div>
+                <div id="folderBrowserList" class="ag-folder-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: Command Palette Bar -->
+      <div class="ag-titlebar-center">
+        <button id="btnCommandPalette" class="ag-cmd-trigger" type="button" title="Mở Command Palette (Ctrl+K hoặc Ctrl+P)">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+          <span class="truncate">Tìm tệp, lệnh, đoạn chat Gemini Web...</span>
+          <kbd class="ag-kbd">Ctrl K</kbd>
+        </button>
+      </div>
+
+      <!-- Right: Bridge Status + Layout Toggles + Settings -->
+      <div class="ag-titlebar-right">
+        <button id="bridgeStatusPill" class="ag-bridge-pill offline" type="button" title="Trạng thái cầu nối Chrome Extension (ws://localhost:3456)">
+          <span class="ag-status-dot"></span>
+          <span id="bridgeStatusText">Waiting Extension</span>
+        </button>
+
+        <div class="ag-layout-toggles" role="group" aria-label="Bật/tắt vùng giao diện">
+          <button id="btnToggleLeft" class="ag-icon-btn active" type="button" title="Ẩn/hiện thanh bên trái (Alt+B)">
+            <i data-lucide="panel-left" class="w-3.5 h-3.5"></i>
+          </button>
+          <button id="btnToggleBottom" class="ag-icon-btn active" type="button" title="Ẩn/hiện Terminal & Problems (Alt+J)">
+            <i data-lucide="panel-bottom" class="w-3.5 h-3.5"></i>
+          </button>
+          <button id="btnToggleRight" class="ag-icon-btn active" type="button" title="Ẩn/hiện khung Agent (Alt+L)">
+            <i data-lucide="panel-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <button id="btnOpenSettings" class="ag-icon-btn" type="button" title="Cài đặt Agent, Tabs & DOM Selectors">
+          <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- ================================================================ -->
+    <!-- MAIN IDE WORKSPACE (Activity Rail + Left + Center + Right Agent) -->
+    <!-- ================================================================ -->
+    <div class="ag-main">
+      <!-- LEFT ACTIVITY RAIL (44px) -->
+      <nav class="ag-activity-rail" aria-label="Thanh công cụ trái">
+        <div class="ag-rail-group">
+          <button class="ag-rail-btn active" data-rail="explorer" type="button" title="Explorer — Cây thư mục (Alt+1)">
+            <i data-lucide="files" class="w-[18px] h-[18px]"></i>
+          </button>
+          <button class="ag-rail-btn" data-rail="search" type="button" title="Tìm kiếm toàn dự án (Ctrl+Shift+F)">
+            <i data-lucide="search" class="w-[18px] h-[18px]"></i>
+          </button>
+          <button class="ag-rail-btn" data-rail="checkpoints" type="button" title="Checkpoints & Rollback">
+            <i data-lucide="history" class="w-[18px] h-[18px]"></i>
+            <span id="railCheckpointCount" class="ag-rail-badge hidden">0</span>
+          </button>
+          <button class="ag-rail-btn" data-rail="knowledge" type="button" title="Artifacts, Rules & Repo Map">
+            <i data-lucide="layers" class="w-[18px] h-[18px]"></i>
+          </button>
+        </div>
+
+        <div class="ag-rail-group">
+          <button id="railBtnPreview" class="ag-rail-btn" type="button" title="Mở Live Preview & Telemetry">
+            <i data-lucide="play-circle" class="w-[18px] h-[18px]"></i>
+          </button>
+          <button id="railBtnSettings" class="ag-rail-btn" type="button" title="Cài đặt hệ thống">
+            <i data-lucide="sliders-horizontal" class="w-[18px] h-[18px]"></i>
+          </button>
+        </div>
+      </nav>
+
+      <!-- LEFT SIDE PANEL (Resizable) -->
+      <aside id="leftSidebar" class="ag-sidebar-left">
+        <!-- 1. EXPLORER PANE -->
+        <section id="panelExplorer" class="ag-side-pane active">
+          <div class="ag-pane-header">
+            <span class="ag-pane-title">EXPLORER</span>
+            <div class="ag-pane-actions">
+              <button id="btnNewFile" class="ag-icon-btn-sm" type="button" title="Tạo tệp mới">
+                <i data-lucide="file-plus" class="w-3.5 h-3.5"></i>
+              </button>
+              <button id="btnNewFolder" class="ag-icon-btn-sm" type="button" title="Tạo thư mục mới">
+                <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
+              </button>
+              <button id="btnRefreshTree" class="ag-icon-btn-sm" type="button" title="Làm mới cây thư mục">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="ag-pane-search-wrap">
+            <i data-lucide="filter" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
+            <input id="fileFilterInput" type="text" class="ag-pane-search" placeholder="Lọc nhanh tên tệp..." />
+          </div>
+
+          <div id="fileTree" class="ag-scroll-area ag-file-tree"></div>
+        </section>
+
+        <!-- 2. GLOBAL PROJECT SEARCH PANE -->
+        <section id="panelSearch" class="ag-side-pane">
+          <div class="ag-pane-header">
+            <span class="ag-pane-title">SEARCH</span>
+            <div class="ag-pane-actions">
+              <button id="btnClearSearch" class="ag-icon-btn-sm" type="button" title="Xóa kết quả tìm kiếm">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="p-2.5 space-y-2 border-b border-white/[0.06]">
+            <div class="ag-search-input-box">
+              <input
+                id="globalSearchInput"
+                type="text"
+                class="ag-pane-search flex-1"
+                placeholder="Tìm nội dung trong dự án..."
+              />
+              <button id="btnSearchRegex" class="ag-regex-toggle" type="button" title="Bật/tắt Regex (.*)">.*</button>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400">
+              <span id="globalSearchMeta">Nhập từ khóa và nhấn Enter</span>
+              <button id="btnRunGlobalSearch" type="button" class="text-indigo-400 hover:text-indigo-300 font-medium">Tìm</button>
+            </div>
+          </div>
+
+          <div id="globalSearchResults" class="ag-scroll-area p-2 space-y-2"></div>
+        </section>
+
+        <!-- 3. CHECKPOINTS PANE -->
+        <section id="panelCheckpoints" class="ag-side-pane">
+          <div class="ag-pane-header">
+            <span class="ag-pane-title">CHECKPOINTS</span>
+            <div class="ag-pane-actions">
+              <button id="btnRefreshCheckpoints" class="ag-icon-btn-sm" type="button" title="Làm mới danh sách mốc">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+          <div class="px-3 py-2 text-[11px] text-slate-400 border-b border-white/[0.06]">
+            Mỗi lần Agent hoặc bạn ghi/xóa tệp, hệ thống tự sao lưu để khôi phục 1 chạm.
+          </div>
+          <div id="checkpointsList" class="ag-scroll-area p-2.5 space-y-2"></div>
+        </section>
+
+        <!-- 4. ARTIFACTS, RULES & REPO MAP PANE -->
+        <section id="panelKnowledge" class="ag-side-pane">
+          <div class="ag-pane-header">
+            <span class="ag-pane-title">KNOWLEDGE &amp; RULES</span>
+            <div class="ag-pane-actions">
+              <button id="btnRefreshKnowledge" class="ag-icon-btn-sm" type="button" title="Làm mới Repo Map & Memory">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="ag-subtab-strip">
+            <button class="ag-subtab active" data-know="rules" type="button">Rules</button>
+            <button class="ag-subtab" data-know="artifacts" type="button">Artifacts</button>
+            <button class="ag-subtab" data-know="map" type="button">Repo Map</button>
+            <button class="ag-subtab" data-know="memory" type="button">Memory</button>
+            <button class="ag-subtab" data-know="stats" type="button">Stats</button>
+          </div>
+
+          <div id="knowRules" class="ag-know-pane active">
+            <div class="flex items-center justify-between px-3 py-1.5 border-b border-white/[0.05]">
+              <span class="text-[11px] text-slate-400 font-mono">.gemini-ide/rules.md</span>
+              <button id="btnSaveRules" type="button" class="ag-btn-primary text-[11px] py-0.5 px-2">Lưu Rules</button>
+            </div>
+            <textarea
+              id="rulesTextarea"
+              class="ag-rules-editor"
+              spellcheck="false"
+              placeholder="Nhập quy tắc kiến trúc, phong cách code, quy ước asset cho Agent..."
+            ></textarea>
+          </div>
+
+          <div id="knowArtifacts" class="ag-know-pane">
+            <div id="sidebarArtifactsList" class="ag-scroll-area p-2.5 space-y-1.5"></div>
+          </div>
+
+          <div id="knowMap" class="ag-know-pane">
+            <pre id="repoMapPre" class="ag-scroll-area ag-code-dump"></pre>
+          </div>
+
+          <div id="knowMemory" class="ag-know-pane">
+            <div class="p-2.5 space-y-2 border-b border-white/[0.06]">
+              <div class="flex items-center justify-between gap-1.5">
+                <div id="memoryStatsBar" class="flex flex-wrap items-center gap-1 text-[10px] text-slate-400"></div>
+                <button
+                  id="btnTrainProject"
+                  type="button"
+                  class="ag-btn-secondary inline-flex items-center gap-1 text-[10px] py-0.5 px-2 shrink-0 text-slate-300 border-white/10 hover:bg-white/[0.06]"
+                  title="Quét nhanh dự án để tự học stack, quy ước code & bài học nền tảng (/train)"
+                ><i data-lucide="zap" class="w-3 h-3 text-slate-400"></i><span>Tự Train</span></button>
+              </div>
+              <div id="memoryProfileBox" class="hidden rounded-lg border border-indigo-500/20 bg-indigo-500/[0.05] px-2 py-1.5 text-[10px] text-slate-300 leading-relaxed"></div>
+              <div class="flex items-center gap-1.5">
+                <input
+                  id="newLessonInput"
+                  type="text"
+                  class="ag-input flex-1 text-[11px] py-1 px-2"
+                  placeholder="Dạy Agent 1 bài học/quy ước mới..."
+                />
+                <button id="btnAddLesson" type="button" class="ag-btn-primary text-[11px] py-1 px-2 shrink-0">+ Dạy</button>
+              </div>
+            </div>
+            <div class="ag-scroll-area p-2.5 space-y-2.5">
+              <div>
+                <div class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold mb-1.5">Bài học đã tự học</div>
+                <div id="memoryLessonsList" class="space-y-1.5"></div>
+              </div>
+              <details class="text-[11px] text-slate-400">
+                <summary class="cursor-pointer hover:text-slate-200 select-none">Xem raw memory.json</summary>
+                <pre id="memoryJsonPre" class="ag-code-dump mt-1.5 max-h-56 overflow-auto"></pre>
+              </details>
+            </div>
+          </div>
+
+          <div id="knowStats" class="ag-know-pane">
+            <div class="flex items-center justify-between px-3 py-1.5 border-b border-white/[0.05]">
+              <span class="text-[11px] text-slate-400 font-medium">Thống kê Hiệu suất &amp; Token</span>
+              <button id="btnResetAnalytics" type="button" class="text-[10.5px] text-slate-400 hover:text-rose-300 px-1.5 py-0.5 rounded hover:bg-white/[0.05]">
+                Đặt lại
+              </button>
+            </div>
+            <div class="ag-scroll-area p-2.5 space-y-3">
+              <div id="analyticsKpiGrid" class="grid grid-cols-2 gap-1.5"></div>
+              <div>
+                <div class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold mb-1.5">Tốc độ phản hồi theo Model</div>
+                <div id="analyticsModelBars" class="space-y-1.5"></div>
+              </div>
+              <div>
+                <div class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold mb-1.5">Phiên chạy gần đây</div>
+                <div id="analyticsRecentRuns" class="space-y-1.5"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <div id="resizerLeft" class="ag-resizer-v" title="Kéo để đổi chiều rộng Sidebar trái"></div>
+
+      <!-- ============================================================== -->
+      <!-- CENTER WORKBENCH (Editor / Diff / Artifacts / Sprite / Preview) -->
+      <!-- ============================================================== -->
+      <main class="ag-center">
+        <!-- Unified Tab Bar -->
+        <div class="ag-workbench-tabs">
+          <div id="editorTabs" class="ag-file-tabs" role="tablist"></div>
+
+          <div class="ag-mode-tabs">
+            <button class="ag-view-tab active" data-view="code" type="button" title="Trình soạn thảo mã nguồn">
+              <i data-lucide="code-2" class="w-3.5 h-3.5"></i>
+              <span>Code</span>
+            </button>
+            <button class="ag-view-tab" data-view="diff" type="button" title="So sánh & Duyệt thay đổi (Diff)">
+              <i data-lucide="git-compare" class="w-3.5 h-3.5"></i>
+              <span>Diff</span>
+              <span id="badgePendingDiffs" class="ag-tab-badge amber hidden">0</span>
+            </button>
+            <button class="ag-view-tab" data-view="artifacts" type="button" title="Tài liệu Artifacts (Task, Plan, Bug/Perf Reports)">
+              <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+              <span>Artifacts</span>
+              <span id="badgeArtifacts" class="ag-tab-badge indigo hidden">0</span>
+            </button>
+            <button class="ag-view-tab" data-view="sprite" type="button" title="Kiểm tra ảnh Alpha, lưới Sprite Sheet & Âm thanh">
+              <i data-lucide="grid" class="w-3.5 h-3.5"></i>
+              <span>Sprite</span>
+            </button>
+            <button class="ag-view-tab" data-view="preview" type="button" title="Xem trước trực tiếp & đo FPS/Console Telemetry">
+              <i data-lucide="monitor-play" class="w-3.5 h-3.5"></i>
+              <span>Preview</span>
+              <span id="badgePreviewFps" class="ag-tab-badge emerald hidden">60 FPS</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Center Stage -->
+        <div class="ag-stage">
+          <!-- VIEW 1: CODE EDITOR -->
+          <div id="viewCode" class="ag-view active">
+            <!-- Empty Welcome State -->
+            <div id="editorWelcome" class="ag-welcome">
+              <div class="ag-welcome-card">
+                <div class="ag-welcome-logo">
+                  <svg viewBox="0 0 24 24" width="32" height="32" fill="none">
+                    <defs>
+                      <linearGradient id="agWelcomeGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#818CF8" />
+                        <stop offset="55%" stop-color="#6366F1" />
+                        <stop offset="100%" stop-color="#34D399" />
+                      </linearGradient>
+                    </defs>
+                    <path d="M12 2.5L20.5 19.5H16.2L12 10.9L7.8 19.5H3.5L12 2.5Z" fill="url(#agWelcomeGrad)" />
+                    <circle cx="12" cy="17.8" r="2.1" fill="#E2E8F0" />
+                  </svg>
+                </div>
+                <h1 class="text-lg font-semibold text-slate-100 tracking-tight">Gemini Web Antigehihi IDE</h1>
+                <p class="text-xs text-slate-400 max-w-md leading-relaxed">
+                  Môi trường lập trình AI tự hành chạy cục bộ, kết nối trực tiếp đầu não Gemini Web với toàn bộ sức mạnh đọc/sửa tệp, Planning, 4-Stage Pipeline, Live Preview &amp; Checkpoints.
+                </p>
+
+                <div class="ag-welcome-shortcuts">
+                  <button id="welcomeCmdPalette" type="button" class="ag-welcome-action">
+                    <i data-lucide="command" class="w-4 h-4 text-indigo-400"></i>
+                    <div>
+                      <div class="font-medium text-slate-200">Command Palette</div>
+                      <div class="text-[11px] text-slate-400">Mở tệp, chuyển đoạn chat, lệnh IDE</div>
+                    </div>
+                    <kbd class="ag-kbd ml-auto">Ctrl K</kbd>
+                  </button>
+
+                  <button id="welcomeGlobalSearch" type="button" class="ag-welcome-action">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-300"></i>
+                    <div>
+                      <div class="font-medium text-slate-200">Tìm kiếm toàn dự án</div>
+                      <div class="text-[11px] text-slate-400">Hỗ trợ chuỗi &amp; biểu thức Regex</div>
+                    </div>
+                    <kbd class="ag-kbd ml-auto">Ctrl Shift F</kbd>
+                  </button>
+
+                  <button id="welcomeOpenPreview" type="button" class="ag-welcome-action">
+                    <i data-lucide="monitor-play" class="w-4 h-4 text-slate-300"></i>
+                    <div>
+                      <div class="font-medium text-slate-200">Live Preview &amp; Telemetry</div>
+                      <div class="text-[11px] text-slate-400">Chạy web/Canvas, đo FPS &amp; bắt lỗi 404</div>
+                    </div>
+                    <span class="ag-kbd ml-auto">Preview</span>
+                  </button>
+
+                  <button id="welcomeFocusAgent" type="button" class="ag-welcome-action">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-slate-300"></i>
+                    <div>
+                      <div class="font-medium text-slate-200">Bắt đầu phiên Agent</div>
+                      <div class="text-[11px] text-slate-400">Gõ /pipeline, /plan hoặc yêu cầu bất kỳ</div>
+                    </div>
+                    <kbd class="ag-kbd ml-auto">Alt L</kbd>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Active File Editor -->
+            <div id="editorContainer" class="ag-editor-container hidden">
+              <div class="ag-editor-toolbar">
+                <div id="editorBreadcrumb" class="ag-breadcrumb"></div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span id="editorSyntaxBadge" class="ag-syntax-badge hidden"></span>
+                  <span id="editorDirtyDot" class="ag-dirty-pill hidden">Chưa lưu</span>
+                  <button id="btnPinCurrentFile" class="ag-btn-ghost text-[11px]" type="button" title="Ghim tệp này vào ngữ cảnh chat (@file)">
+                    <i data-lucide="at-sign" class="w-3 h-3"></i>
+                    <span>Context</span>
+                  </button>
+                  <button id="btnSaveFile" class="ag-btn-primary text-[11px]" type="button" title="Lưu tệp (Ctrl+S)">
+                    <i data-lucide="save" class="w-3 h-3"></i>
+                    <span>Lưu</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="ag-code-surface">
+                <div id="editorGutter" class="ag-gutter" aria-hidden="true">1</div>
+                <div class="ag-code-stack">
+                  <pre id="editorHighlightPre" class="ag-code-highlight" aria-hidden="true"><code id="editorHighlightCode"></code></pre>
+                  <textarea
+                    id="editorTextarea"
+                    class="ag-code-textarea"
+                    spellcheck="false"
+                    autocapitalize="off"
+                    autocomplete="off"
+                    autocorrect="off"
+                    wrap="off"
+                  ></textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- VIEW 2: DIFF REVIEW -->
+          <div id="viewDiff" class="ag-view">
+            <div id="diffEmpty" class="ag-empty-state">
+              <i data-lucide="git-compare" class="w-8 h-8 text-slate-600 mb-2"></i>
+              <p class="text-sm text-slate-300 font-medium">Chưa có bản so sánh Diff nào</p>
+              <p class="text-xs text-slate-500 mt-1">Khi Agent chỉnh sửa tệp ở chế độ Request Review hoặc khi bạn bấm "Xem Diff", nội dung sẽ hiển thị tại đây.</p>
+            </div>
+
+            <div id="diffContainer" class="ag-diff-container hidden">
+              <div class="ag-diff-header">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span id="diffStatusPill" class="ag-pill amber">Pending Review</span>
+                  <span id="diffFilePath" class="font-mono text-xs text-slate-200 truncate"></span>
+                  <span id="diffStats" class="font-mono text-[11px] shrink-0"></span>
+                </div>
+                <div id="diffActionBar" class="flex items-center gap-2 shrink-0">
+                  <button id="btnRejectDiff" type="button" class="ag-btn-danger text-xs">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    <span>Reject</span>
+                  </button>
+                  <button id="btnAcceptDiff" type="button" class="ag-btn-success text-xs">
+                    <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                    <span>Accept Changes</span>
+                  </button>
+                </div>
+              </div>
+              <div id="diffLines" class="ag-scroll-area ag-diff-lines"></div>
+            </div>
+          </div>
+
+          <!-- VIEW 3: ARTIFACTS -->
+          <div id="viewArtifacts" class="ag-view">
+            <div class="ag-artifact-bar">
+              <div id="artifactTabsStrip" class="flex items-center gap-1.5 overflow-x-auto"></div>
+              <button id="btnApprovePlan" type="button" class="ag-btn-success text-xs shrink-0 hidden">
+                <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                <span>Proceed &amp; Start Coding</span>
+              </button>
+            </div>
+
+            <div id="artifactEmpty" class="ag-empty-state">
+              <i data-lucide="file-text" class="w-8 h-8 text-slate-600 mb-2"></i>
+              <p class="text-sm text-slate-300 font-medium">Chưa có Artifact nào</p>
+              <p class="text-xs text-slate-500 mt-1">Agent sẽ tự động tạo <code class="text-indigo-300">task.md</code>, <code class="text-indigo-300">implementation_plan.md</code>, <code class="text-indigo-300">bug_report.md</code> và <code class="text-indigo-300">perf_report.md</code> tại đây.</p>
+            </div>
+
+            <article id="artifactContent" class="ag-scroll-area ag-markdown-doc hidden"></article>
+          </div>
+
+          <!-- VIEW 4: ASSET & SPRITE INSPECTOR -->
+          <div id="viewSprite" class="ag-view">
+            <div id="spriteEmpty" class="ag-empty-state">
+              <i data-lucide="grid" class="w-8 h-8 text-slate-600 mb-2"></i>
+              <p class="text-sm text-slate-300 font-medium">Asset &amp; Sprite Sheet Inspector</p>
+              <p class="text-xs text-slate-500 mt-1">Click vào tệp ảnh (<code class="text-indigo-300">.png, .webp, .jpg</code>) hoặc âm thanh (<code class="text-indigo-300">.mp3, .wav, .ogg</code>) trong Explorer để kiểm tra kênh Alpha, chia lưới Sprite hoặc nghe thử.</p>
+            </div>
+
+            <div id="spriteContainer" class="ag-sprite-container hidden">
+              <div class="ag-sprite-toolbar">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span id="spriteFilePath" class="font-mono text-xs text-slate-200 truncate"></span>
+                  <span id="spriteAlphaBadge" class="ag-pill emerald hidden">Alpha OK</span>
+                </div>
+
+                <div id="spriteImageControls" class="flex items-center gap-2 flex-wrap">
+                  <label class="flex items-center gap-1.5 text-[11px] text-slate-400">
+                    <span>Lưới Sprite:</span>
+                    <select id="spriteGridSelect" class="ag-select-sm">
+                      <option value="0">Tắt</option>
+                      <option value="32">32×32</option>
+                      <option value="64">64×64</option>
+                      <option value="128" selected>128×128</option>
+                      <option value="160">160×160</option>
+                      <option value="custom">Tùy chỉnh</option>
+                    </select>
+                  </label>
+                  <input id="spriteGridCustom" type="number" min="8" max="1024" value="96" class="ag-input w-16 text-xs py-0.5 hidden" title="Kích thước ô lưới (px)" />
+
+                  <label class="flex items-center gap-1.5 text-[11px] text-slate-400">
+                    <span>Zoom:</span>
+                    <input id="spriteZoomRange" type="range" min="25" max="600" step="25" value="100" class="w-20 accent-indigo-500" />
+                    <span id="spriteZoomLabel" class="font-mono w-10 text-slate-300">100%</span>
+                  </label>
+                </div>
+              </div>
+
+              <div id="spriteMetaStrip" class="ag-sprite-meta"></div>
+
+              <div id="spriteCanvasStage" class="ag-scroll-area ag-sprite-stage">
+                <div class="ag-checkerboard-wrap">
+                  <canvas id="spriteCanvas"></canvas>
+                </div>
+              </div>
+
+              <div id="spriteAudioStage" class="ag-empty-state hidden">
+                <i data-lucide="volume-2" class="w-10 h-10 text-indigo-400 mb-3"></i>
+                <p id="spriteAudioTitle" class="font-mono text-xs text-slate-200 mb-3"></p>
+                <audio id="spriteAudioPlayer" controls class="w-full max-w-md"></audio>
+              </div>
+            </div>
+          </div>
+
+          <!-- VIEW 5: LIVE PREVIEW & TELEMETRY -->
+          <div id="viewPreview" class="ag-view">
+            <div class="ag-preview-toolbar">
+              <div class="flex items-center gap-1.5 flex-1 min-w-0">
+                <button id="btnReloadPreview" type="button" class="ag-icon-btn-sm" title="Tải lại Live Preview">
+                  <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                </button>
+                <div class="ag-url-bar">
+                  <span class="text-slate-500 select-none">/preview/</span>
+                  <input id="previewEntryInput" type="text" value="index.html" class="ag-url-input" />
+                </div>
+              </div>
+
+              <div class="ag-telemetry-hud">
+                <span class="ag-hud-chip"><span class="text-slate-500">FPS</span> <strong id="hudFps" class="text-emerald-400">--</strong></span>
+                <span class="ag-hud-chip"><span class="text-slate-500">Frame</span> <strong id="hudFrameMs" class="text-sky-300">--</strong></span>
+                <span class="ag-hud-chip"><span class="text-slate-500">Err</span> <strong id="hudErrors" class="text-slate-200">0</strong></span>
+                <span class="ag-hud-chip"><span class="text-slate-500">404</span> <strong id="hud404" class="text-slate-200">0</strong></span>
+              </div>
+
+              <button id="btnSendPreviewToTester" type="button" class="ag-btn-primary text-[11px] shrink-0" title="Chụp ảnh Canvas & gửi toàn bộ lỗi/FPS cho Tester Sub-Agent">
+                <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                <span>Gửi cho Tester</span>
+              </button>
+            </div>
+
+            <div class="ag-preview-frame-wrap">
+              <iframe id="previewFrame" title="Live Preview" src="about:blank"></iframe>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Resizer -->
+        <div id="resizerBottom" class="ag-resizer-h" title="Kéo để đổi chiều cao ngăn Terminal"></div>
+
+        <!-- BOTTOM PANEL DRAWER (Terminal + Problems + Bridge WS + Background) -->
+        <section id="bottomDrawer" class="ag-bottom-drawer">
+          <div class="ag-bottom-bar">
+            <div class="flex items-center gap-1">
+              <button class="ag-bottom-tab active" data-bottom="terminal" type="button">
+                <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
+                <span>Terminal</span>
+              </button>
+              <button class="ag-bottom-tab" data-bottom="problems" type="button">
+                <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
+                <span>Problems</span>
+                <span id="badgeProblems" class="ag-tab-badge red hidden">0</span>
+              </button>
+              <button class="ag-bottom-tab" data-bottom="bridge" type="button">
+                <i data-lucide="radio" class="w-3.5 h-3.5"></i>
+                <span>Bridge WS</span>
+              </button>
+              <button class="ag-bottom-tab" data-bottom="bg" type="button">
+                <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+                <span>Background</span>
+                <span id="badgeBgProcs" class="ag-tab-badge indigo hidden">0</span>
+              </button>
+            </div>
+
+            <div class="flex items-center gap-1">
+              <button id="btnClearLogs" class="ag-icon-btn-sm" type="button" title="Xóa nhật ký Terminal & Bridge">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+              <button id="btnCollapseBottom" class="ag-icon-btn-sm" type="button" title="Thu gọn Terminal (Alt+J)">
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Terminal Pane (with Interactive Shell Input!) -->
+          <div id="bottomTerminalPane" class="ag-bottom-pane active">
+            <div id="terminalLogList" class="ag-scroll-area ag-log-list"></div>
+            <form id="terminalInputForm" class="ag-term-input-bar">
+              <span class="ag-term-prompt">$</span>
+              <input
+                id="terminalCmdInput"
+                type="text"
+                class="ag-term-input"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="Nhập lệnh shell chạy trực tiếp trong workspace (VD: dir, ls, node -v, npm test)..."
+              />
+              <button id="btnRunTermCmd" type="submit" class="ag-btn-ghost text-[11px] py-0.5 px-2">Chạy</button>
+            </form>
+          </div>
+
+          <!-- Problems Pane -->
+          <div id="bottomProblemsPane" class="ag-bottom-pane">
+            <div id="problemsList" class="ag-scroll-area p-2 space-y-1"></div>
+          </div>
+
+          <!-- Bridge WS Pane -->
+          <div id="bottomBridgePane" class="ag-bottom-pane">
+            <div id="bridgeLogList" class="ag-scroll-area ag-log-list"></div>
+          </div>
+
+          <!-- Background Processes Pane -->
+          <div id="bottomBgPane" class="ag-bottom-pane">
+            <div id="bgProcessesList" class="ag-scroll-area p-2.5 space-y-2"></div>
+          </div>
+        </section>
+      </main>
+
+      <div id="resizerRight" class="ag-resizer-v" title="Kéo để đổi chiều rộng khung Agent"></div>
+
+      <!-- ============================================================== -->
+      <!-- RIGHT AGENT PANE (True Antigravity Agent Experience)           -->
+      <!-- ============================================================== -->
+      <aside id="rightSidebar" class="ag-sidebar-right">
+        <!-- Agent Header: Conversation Switcher (Top 10 Gemini Web Chats) -->
+        <div class="ag-agent-header">
+          <div class="ag-popover-anchor flex-1 min-w-0">
+            <button id="chatTriggerBtn" type="button" class="ag-chat-picker-btn" title="Chọn trong Top 10 đoạn chat gần nhất trên Gemini Web">
+              <i data-lucide="message-square" class="w-3.5 h-3.5 text-indigo-400 shrink-0"></i>
+              <span id="chatTriggerLabel" class="truncate flex-1 text-left">Đang chờ đồng bộ Top 10 Chat...</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-60 shrink-0"></i>
+            </button>
+
+            <div id="chatPopover" class="ag-popover ag-chat-popover hidden">
+              <div class="ag-popover-header">
+                <span>Top 10 Chat Gemini Web</span>
+                <div class="flex items-center gap-2">
+                  <button id="btnPopoverSyncChats" type="button" class="ag-btn-link">
+                    <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                    <span>Đồng bộ</span>
+                  </button>
+                  <button id="btnPopoverNewChat" type="button" class="ag-btn-link text-slate-300 hover:text-white">
+                    <i data-lucide="plus" class="w-3 h-3"></i>
+                    <span>Chat mới</span>
+                  </button>
+                </div>
+              </div>
+              <div id="chatOptionsList" class="max-h-52 overflow-y-auto p-1.5 space-y-0.5">
+                <div class="px-3 py-3 text-xs text-slate-400">Bấm "Đồng bộ" để quét 10 đoạn chat gần nhất.</div>
+              </div>
+              <div class="border-t border-white/[0.07] px-3 py-1.5 flex items-center justify-between text-[11px] text-slate-400">
+                <span class="font-medium text-slate-300">Phiên đã lưu cục bộ</span>
+                <button id="btnNewLocalSession" type="button" class="ag-btn-link text-indigo-400 text-[11px]">+ Phiên mới</button>
+              </div>
+              <div id="localSessionsList" class="max-h-40 overflow-y-auto p-1.5 space-y-0.5">
+                <div class="px-2.5 py-2 text-[11px] text-slate-500">Chưa có phiên đã lưu.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="btnSyncChats" class="ag-icon-btn-sm" type="button" title="Đồng bộ Top 10 đoạn chat từ Gemini Web">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="btnNewChat" class="ag-icon-btn-sm" type="button" title="Tạo đoạn chat mới trên Gemini Web">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="btnTurnHandoff" class="ag-turn-pill" type="button" title="Số lượt chat hiện tại / Ngưỡng Auto-Handoff. Click để ép nén ngữ cảnh (/compact)">
+              <span id="turnCounterText">0/20</span>
+            </button>
+            <button id="btnToggleAlerts" class="ag-icon-btn-sm text-indigo-400" type="button" title="Bật/tắt âm thanh &amp; thông báo Desktop khi Agent xong việc hoặc cần duyệt">
+              <i data-lucide="bell" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="btnClearLocalChat" class="ag-icon-btn-sm" type="button" title="Xóa lịch sử hiển thị cục bộ">
+              <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Pinned Live Steps & Pipeline Tracker (Antigravity Style) -->
+        <div id="agentProgressCard" class="ag-progress-card hidden">
+          <button id="btnToggleProgressCard" class="ag-progress-header" type="button">
+            <div class="flex items-center gap-2 min-w-0">
+              <span id="progressOrb" class="ag-progress-orb"></span>
+              <span id="progressTitle" class="text-xs font-medium text-slate-200 truncate">Agent Pipeline</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="progressRatio" class="font-mono text-[11px] text-slate-400"></span>
+              <i id="progressChevron" data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 transition-transform"></i>
+            </div>
+          </button>
+
+          <div id="progressBody" class="ag-progress-body">
+            <!-- 4-Stage Pipeline Pills -->
+            <div id="pipelineStagesRow" class="ag-pipeline-row">
+              <span class="ag-stage-chip" data-stage="planner">Plan</span>
+              <span class="ag-stage-arrow">›</span>
+              <span class="ag-stage-chip" data-stage="coder">Coder</span>
+              <span class="ag-stage-arrow">›</span>
+              <span class="ag-stage-chip" data-stage="tester">Tester</span>
+              <span class="ag-stage-arrow">›</span>
+              <span class="ag-stage-chip" data-stage="fixer">Fixer</span>
+              <span class="ag-stage-arrow">›</span>
+              <span class="ag-stage-chip" data-stage="perf">Perf</span>
+            </div>
+
+            <!-- Live task.md Checklist -->
+            <div id="liveTaskChecklist" class="ag-task-checklist hidden"></div>
+          </div>
+        </div>
+
+        <!-- Parallel Child Chats & Token Optimizer Strip -->
+        <div id="childWorkersStrip" class="hidden mx-2.5 mt-1.5 rounded-lg border border-indigo-500/20 bg-indigo-500/[0.06] px-2.5 py-2 text-[11px] space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 text-slate-200 font-medium">
+              <i data-lucide="layers" class="w-3.5 h-3.5 text-slate-400"></i>
+              <span>Khung chat con song song</span>
+              <span id="tokenOptimizerBadge" class="text-[10px] font-mono text-slate-300 bg-white/[0.06] px-1.5 py-0.2 rounded"></span>
+            </div>
+            <button id="btnCloseChildTabs" type="button" class="text-[10px] text-slate-400 hover:text-rose-300 px-1.5 py-0.5 rounded hover:bg-white/[0.05]" title="Đóng toàn bộ tab Gemini con đang mở ngầm">
+              Đóng tab con
+            </button>
+          </div>
+          <div id="childWorkersList" class="space-y-1"></div>
+        </div>
+
+        <!-- Execution Timeline Stream -->
+        <div class="ag-chat-stream-wrap">
+          <div id="chatStream" class="ag-scroll-area ag-chat-stream">
+            <div id="chatEmptyState" class="ag-chat-empty">
+              <div class="ag-chat-empty-orb">
+                <i data-lucide="sparkles" class="w-5 h-5 text-indigo-400"></i>
+              </div>
+              <h2 class="text-sm font-semibold text-slate-100">Bạn muốn xây dựng điều gì?</h2>
+              <p class="text-xs text-slate-400 leading-relaxed max-w-[300px]">
+                Gõ yêu cầu hoặc dùng lệnh <code class="text-indigo-300">/</code> để chạy Workflow, <code class="text-indigo-300">@</code> để đính kèm tệp, hoặc dán ảnh trực tiếp bằng <kbd class="ag-kbd">Ctrl V</kbd>.
+              </p>
+              <div class="ag-starter-grid">
+                <button class="ag-starter-chip" data-prompt="/plan " type="button">
+                  <span class="text-indigo-400 font-mono">/plan</span>
+                  <span>Lập kế hoạch chi tiết trước khi code</span>
+                </button>
+                <button class="ag-starter-chip" data-prompt="/pipeline " type="button">
+                  <span class="text-emerald-400 font-mono">/pipeline</span>
+                  <span>Chạy chuỗi Coder → Tester → Fixer → Perf</span>
+                </button>
+                <button class="ag-starter-chip" data-prompt="/audit" type="button">
+                  <span class="text-amber-400 font-mono">/audit</span>
+                  <span>Kiểm định JSON, đường dẫn &amp; PNG Alpha</span>
+                </button>
+                <button class="ag-starter-chip" data-prompt="/test" type="button">
+                  <span class="text-sky-400 font-mono">/test</span>
+                  <span>Chạy Live Preview đo FPS &amp; bắt lỗi Console</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <button id="btnScrollChatBottom" type="button" class="ag-scroll-bottom-btn hidden" title="Cuộn xuống tin nhắn mới nhất">
+            <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <!-- Live Working / Paused Status Strip -->
+        <div id="agentStatusBar" class="ag-status-strip hidden">
+          <div class="flex items-center gap-2 min-w-0 flex-1">
+            <span id="statusStripPulse" class="ag-spinner" aria-hidden="true"></span>
+            <span id="statusStripText" class="text-xs text-slate-200 truncate">Đang xử lý...</span>
+            <span id="statusStripTimer" class="ag-status-timer hidden">0s</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btnPauseAgent" type="button" class="ag-ctrl-btn amber hidden" title="Tạm dừng an toàn">
+              <i data-lucide="pause" class="w-3 h-3"></i>
+              <span>Pause</span>
+            </button>
+            <button id="btnResumeAgent" type="button" class="ag-ctrl-btn emerald hidden" title="Tiếp tục bước đang chạy">
+              <i data-lucide="play" class="w-3 h-3"></i>
+              <span>Resume</span>
+            </button>
+            <button id="btnStopAgent" type="button" class="ag-ctrl-btn red" title="Dừng hẳn vòng lặp Agent">
+              <i data-lucide="square" class="w-3 h-3"></i>
+              <span>Stop</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Queued Follow-up Prompts (Antigravity Queue) -->
+        <div id="queuedPromptsStrip" class="ag-queue-strip hidden"></div>
+
+        <!-- ============================================================ -->
+        <!-- ANTIGRAVITY PROMPT COMPOSER                                  -->
+        <!-- ============================================================ -->
+        <div class="ag-composer-zone">
+          <!-- Handoff Mode Bar: Gemini web (Plan/Review) <-> Antigravity (Code) -->
+          <div id="handoffBar" style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:6px 10px;margin-bottom:6px;border:1px solid rgba(99,102,241,0.32);border-radius:10px;background:rgba(15,23,42,0.72);font-size:11.5px;">
+            <span id="handoffPhasePill" style="padding:2px 8px;border-radius:999px;background:rgba(99,102,241,0.18);color:#c7d2fe;font-weight:600;white-space:nowrap;">Handoff</span>
+            <button id="btnHandoffStep1" type="button" class="ag-composer-pill" style="padding:3px 9px;font-size:11px;" title="Bước 1: Nhờ Gemini web đọc repo và ghi HANDOFF.md (chỉ lập kế hoạch, không sửa code)">1. Plan (Gemini)</button>
+            <button id="btnHandoffStep2" type="button" class="ag-composer-pill" style="padding:3px 9px;font-size:11px;" title="Bước 2: Chạy Antigravity CLI hoặc copy Prompt sang Antigravity IDE để sửa code theo HANDOFF.md">2. Code (AG)</button>
+            <button id="btnHandoffStep3" type="button" class="ag-composer-pill" style="padding:3px 9px;font-size:11px;" title="Bước 3: Nhờ Gemini web review git diff &amp; ghi nhận xét vào mục 5 HANDOFF.md">3. Review (Gemini)</button>
+            <button id="btnHandoffOpenMd" type="button" class="ag-composer-pill" style="padding:3px 8px;font-size:11px;opacity:0.85;" title="Mở HANDOFF.md ngay trong trình soạn thảo">HANDOFF.md</button>
+          </div>
+          <!-- Floating / and @ Autocomplete Menu -->
+          <div id="composerPopup" class="ag-autocomplete hidden"></div>
+
+          <div class="ag-composer-box">
+            <!-- Attached @file chips + pasted PNG previews -->
+            <div id="composerAttachments" class="ag-attachments hidden"></div>
+
+            <!-- Input Textarea -->
+            <textarea
+              id="promptInput"
+              rows="2"
+              class="ag-prompt-input"
+              placeholder="Ask anything, @ to mention files, / for workflows..."
+            ></textarea>
+
+            <!-- Composer Footer Controls (Mode + Model + Local Permissions + Send) -->
+            <div class="ag-composer-footer">
+              <div class="ag-composer-controls-left">
+                <!-- Quick + Attach & Read src folder buttons -->
+                <button id="btnQuickAttach" type="button" class="ag-composer-icon-btn" title="Đính kèm tệp (@) hoặc tải ảnh lên">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                </button>
+                <button id="btnAttachSrc" type="button" class="ag-composer-icon-btn" title="Đính kèm cả thư mục mã nguồn (src/ hoặc thư mục gốc) để Gemini đọc">
+                  <i data-lucide="folder-code" class="w-3.5 h-3.5 text-slate-400"></i>
+                </button>
+                <input id="imageFilePicker" type="file" accept="image/*" class="hidden" />
+
+                <!-- Agent Mode Popover (Planning / Fast / Pipeline) -->
+                <div class="ag-popover-anchor">
+                  <button id="modeTriggerBtn" type="button" class="ag-composer-pill" title="Chế độ hoạt động của Agent">
+                    <i id="modeTriggerIcon" data-lucide="zap" class="w-3.5 h-3.5 text-indigo-400"></i>
+                    <span id="modeTriggerLabel">Fast</span>
+                    <i data-lucide="chevron-up" class="w-3 h-3 opacity-55"></i>
+                  </button>
+
+                  <div id="modePopover" class="ag-popover ag-popover-up ag-menu-popover hidden">
+                    <div class="ag-popover-title">Agent Mode</div>
+                    <button class="ag-menu-option" data-mode="planning" type="button">
+                      <span class="ag-menu-icon"><i data-lucide="compass" class="w-4 h-4"></i></span>
+                      <span class="ag-menu-body">
+                        <span class="ag-menu-title">Planning</span>
+                        <span class="ag-menu-desc">Lập implementation_plan.md &amp; task.md để duyệt trước khi code.</span>
+                      </span>
+                      <i data-lucide="check" class="ag-menu-check w-4 h-4"></i>
+                    </button>
+                    <button class="ag-menu-option" data-mode="direct" type="button">
+                      <span class="ag-menu-icon"><i data-lucide="zap" class="w-4 h-4"></i></span>
+                      <span class="ag-menu-body">
+                        <span class="ag-menu-title">Fast (Direct)</span>
+                        <span class="ag-menu-desc">Một Agent đọc, sửa code và chạy kiểm tra trực tiếp nhanh gọn.</span>
+                      </span>
+                      <i data-lucide="check" class="ag-menu-check w-4 h-4"></i>
+                    </button>
+                    <button class="ag-menu-option" data-mode="pipeline" type="button">
+                      <span class="ag-menu-icon"><i data-lucide="git-branch" class="w-4 h-4"></i></span>
+                      <span class="ag-menu-body">
+                        <span class="ag-menu-title">4-Agent Pipeline</span>
+                        <span class="ag-menu-desc">Tự động phối hợp Coder → Tester → Bug-Fixer → Performance.</span>
+                      </span>
+                      <i data-lucide="check" class="ag-menu-check w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Antigravity Model Switcher Popover (synced live with Gemini Web) -->
+                <div class="ag-popover-anchor">
+                  <button id="modelTriggerBtn" type="button" class="ag-composer-pill" title="Chọn Model trên Gemini Web">
+                    <span class="ag-gemini-sparkle" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="13" height="13" fill="none">
+                        <defs>
+                          <linearGradient id="agSparkleGradBtn" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#4285F4" />
+                            <stop offset="38%" stop-color="#34A853" />
+                            <stop offset="70%" stop-color="#FBBC05" />
+                            <stop offset="100%" stop-color="#EA4335" />
+                          </linearGradient>
+                        </defs>
+                        <path d="M12 1.5C12.8 7.5 16.5 11.2 22.5 12C16.5 12.8 12.8 16.5 12 22.5C11.2 16.5 7.5 12.8 1.5 12C7.5 11.2 11.2 7.5 12 1.5Z" fill="url(#agSparkleGradBtn)" />
+                      </svg>
+                    </span>
+                    <span id="modelTriggerLabel" class="truncate max-w-[96px]">Gemini Web</span>
+                    <i data-lucide="chevron-up" class="w-3 h-3 opacity-55"></i>
+                  </button>
+
+                  <div id="modelPopover" class="ag-popover ag-popover-up ag-model-popover hidden">
+                    <div class="ag-model-header">
+                      <span class="ag-model-header-title">Model</span>
+                      <button id="btnRefreshModels" type="button" class="ag-model-refresh-btn" title="Quét lại danh sách Model từ Gemini Web">
+                        <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                    <div id="modelListBody" class="ag-model-list">
+                      <div class="ag-model-empty">Mở để quét danh sách model từ Gemini Web...</div>
+                    </div>
+                    <div id="modelThinkingBar" class="ag-thinking-bar hidden">
+                      <span class="text-[11px] text-slate-400">Thinking</span>
+                      <div class="ag-thinking-pills" id="modelThinkingPills">
+                        <button type="button" class="ag-thinking-pill" data-think="Low">Low</button>
+                        <button type="button" class="ag-thinking-pill" data-think="Medium">Medium</button>
+                        <button type="button" class="ag-thinking-pill" data-think="High">High</button>
+                        <button type="button" class="ag-thinking-pill" data-think="Extra High">Extra</button>
+                      </div>
+                    </div>
+                    <label class="flex items-center justify-between gap-2 px-3 py-2 border-t border-white/[0.07] text-[11px] text-slate-300 cursor-pointer select-none hover:bg-white/[0.03]">
+                      <span class="inline-flex items-center gap-1.5" title="Tự đổi giữa Hydrogen (nhanh), Neon (phân tích) và Carbon (phức tạp) theo từng câu hỏi"><i data-lucide="cpu" class="w-3.5 h-3.5 text-slate-400"></i><span>Tự chọn Model theo độ khó</span></span>
+                      <input id="chkSmartModelRouting" type="checkbox" class="rounded border-white/20 bg-black/30" />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ag-composer-controls-right">
+                <!-- Rules injection indicator toggle -->
+                <button id="btnRulesToggle" type="button" class="ag-rules-pill active" title="Tự động đính kèm luật Agent &amp; rules.md ở lượt gửi kế tiếp">
+                  <i data-lucide="scroll-text" class="w-3 h-3"></i>
+                  <span>Rules</span>
+                </button>
+
+                <!-- Local Permissions Popover (Antigravity Exact Match) -->
+                <div class="ag-popover-anchor">
+                  <button id="permTriggerBtn" type="button" class="ag-perm-pill review" title="Cấu hình quyền thực thi lệnh &amp; chỉnh sửa tệp (Local Permissions)">
+                    <i id="permTriggerIcon" data-lucide="lock" class="w-3.5 h-3.5"></i>
+                    <span id="permTriggerLabel">Review</span>
+                    <i data-lucide="chevron-up" class="w-3 h-3 opacity-60"></i>
+                  </button>
+
+                  <div id="permPopover" class="ag-popover ag-popover-up ag-popover-right ag-perm-popover hidden">
+                    <div class="ag-popover-title">Local Permissions</div>
+
+                    <button class="ag-perm-option" data-perm="review" type="button">
+                      <span class="ag-perm-opt-icon"><i data-lucide="lock" class="w-4 h-4"></i></span>
+                      <span class="ag-perm-opt-body">
+                        <span class="ag-perm-opt-head">
+                          <span class="ag-perm-opt-title">Request Review</span>
+                          <span class="ag-from-settings">From settings <i data-lucide="info" class="w-3 h-3 inline-block opacity-75"></i></span>
+                        </span>
+                        <span class="ag-perm-opt-desc">Run commands in sandbox; ask before sensitive operations.</span>
+                      </span>
+                      <i data-lucide="check" class="ag-perm-check w-4 h-4"></i>
+                    </button>
+
+                    <button class="ag-perm-option" data-perm="auto" type="button">
+                      <span class="ag-perm-opt-icon"><i data-lucide="shield" class="w-4 h-4"></i></span>
+                      <span class="ag-perm-opt-body">
+                        <span class="ag-perm-opt-head">
+                          <span class="ag-perm-opt-title">Auto</span>
+                          <span class="ag-from-settings">From settings <i data-lucide="info" class="w-3 h-3 inline-block opacity-75"></i></span>
+                        </span>
+                        <span class="ag-perm-opt-desc">Automatically decide if commands run.</span>
+                      </span>
+                      <i data-lucide="check" class="ag-perm-check w-4 h-4"></i>
+                    </button>
+
+                    <button class="ag-perm-option" data-perm="turbo" type="button">
+                      <span class="ag-perm-opt-icon"><i data-lucide="shield-alert" class="w-4 h-4"></i></span>
+                      <span class="ag-perm-opt-body">
+                        <span class="ag-perm-opt-head">
+                          <span class="ag-perm-opt-title">Turbo</span>
+                          <span class="ag-from-settings">From settings <i data-lucide="info" class="w-3 h-3 inline-block opacity-75"></i></span>
+                        </span>
+                        <span class="ag-perm-opt-desc">Run all commands without restrictions.</span>
+                      </span>
+                      <i data-lucide="check" class="ag-perm-check w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Circular Send Button -->
+                <button id="btnSendPrompt" type="button" class="ag-send-btn" title="Gửi yêu cầu (Enter)">
+                  <i data-lucide="arrow-up" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- BOTTOM IDE STATUS BAR (24px)                                     -->
+    <!-- ================================================================ -->
+    <footer class="ag-statusbar">
+      <div class="ag-statusbar-left">
+        <span id="sbBridge" class="ag-sb-item">
+          <span class="ag-sb-dot offline" id="sbBridgeDot"></span>
+          <span id="sbBridgeText">Bridge Offline</span>
+        </span>
+        <span id="sbWorkspace" class="ag-sb-item">workspace</span>
+        <button id="sbProblemsBtn" type="button" class="ag-sb-item hover:text-slate-100">
+          <i data-lucide="alert-circle" class="w-3 h-3"></i>
+          <span id="sbProblemsText">0 problems</span>
+        </button>
+        <span id="sbTurnText" class="ag-sb-item">Turn 0/20</span>
+      </div>
+
+      <div class="ag-statusbar-right">
+        <span id="sbCursorPos" class="ag-sb-item font-mono">Ln 1, Col 1</span>
+        <span id="sbLang" class="ag-sb-item">Plain Text</span>
+        <span id="sbModel" class="ag-sb-item text-sky-300" title="Model đang chọn trên Gemini Web">Gemini Web</span>
+        <span id="sbPerm" class="ag-sb-item text-indigo-300">Review</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- COMMAND PALETTE MODAL (Ctrl+K / Ctrl+P)                            -->
+  <!-- ================================================================== -->
+  <div id="commandPaletteModal" class="ag-modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="ag-cmd-modal">
+      <div class="ag-cmd-input-row">
+        <i data-lucide="search" class="w-4 h-4 text-indigo-400 shrink-0"></i>
+        <input
+          id="cmdPaletteInput"
+          type="text"
+          class="ag-cmd-input"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Gõ tên tệp, lệnh IDE, /workflow hoặc đoạn chat..."
+        />
+        <kbd class="ag-kbd">ESC</kbd>
+      </div>
+      <div id="cmdPaletteResults" class="ag-scroll-area ag-cmd-results"></div>
+      <div class="ag-cmd-footer">
+        <span><kbd class="ag-kbd">↑↓</kbd> Chọn</span>
+        <span><kbd class="ag-kbd">Enter</kbd> Thực thi</span>
+        <span><kbd class="ag-kbd">Esc</kbd> Đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- SETTINGS MODAL (Agent / Pipeline / Tabs / DOM Selectors)           -->
+  <!-- ================================================================== -->
+  <div id="settingsModal" class="ag-modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="ag-settings-modal">
+      <div class="ag-modal-header">
+        <div class="flex items-center gap-2">
+          <i data-lucide="settings" class="w-4 h-4 text-indigo-400"></i>
+          <h3 class="text-sm font-semibold text-slate-100">Cài đặt Antigehihi Web Bridge</h3>
+        </div>
+        <button id="btnCloseSettings" type="button" class="ag-icon-btn-sm">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="ag-modal-tabs">
+        <button class="ag-modal-tab active" data-stab="agent" type="button">Agent &amp; Pipeline</button>
+        <button class="ag-modal-tab" data-stab="tabs" type="button">Gemini Web Tabs</button>
+        <button class="ag-modal-tab" data-stab="selectors" type="button">DOM Selectors</button>
+      </div>
+
+      <div class="ag-modal-body ag-scroll-area">
+        <!-- Tab 1: Agent & Pipeline -->
+        <div id="stabAgent" class="ag-stab-pane active space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <label class="ag-field">
+              <span>Ngưỡng Auto-Handoff (lượt chat)</span>
+              <input id="setHandoffThreshold" type="number" min="2" max="100" value="20" class="ag-input font-mono" />
+            </label>
+            <label class="ag-field">
+              <span>Độ trễ tối thiểu giữa lượt (ms)</span>
+              <input id="setPaceMin" type="number" min="0" max="15000" value="2500" class="ag-input font-mono" />
+            </label>
+            <label class="ag-field">
+              <span>Độ trễ tối đa giữa lượt (ms)</span>
+              <input id="setPaceMax" type="number" min="0" max="20000" value="3500" class="ag-input font-mono" />
+            </label>
+          </div>
+
+          <div class="ag-card-box space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-xs font-semibold text-slate-100">Định tuyến 4 Sub-Agent</div>
+                <div class="text-[11px] text-slate-400">Chạy chung 1 đoạn chat (đổi Persona) hoặc tự chuyển qua từng đoạn chat chuyên trách trong Top 10 Chat.</div>
+              </div>
+              <select id="setRoutingMode" class="ag-select-sm">
+                <option value="same_chat">Cùng 1 đoạn chat</option>
+                <option value="multi_chat">Tách theo Top 10 Chat</option>
+              </select>
+            </div>
+
+            <div id="routingChatSelectors" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 hidden">
+              <label class="ag-field">
+                <span>Coder Sub-Agent Chat</span>
+                <select id="routeCoderChat" class="ag-input text-xs"></select>
+              </label>
+              <label class="ag-field">
+                <span>Tester Sub-Agent Chat</span>
+                <select id="routeTesterChat" class="ag-input text-xs"></select>
+              </label>
+              <label class="ag-field">
+                <span>Bug-Fixer Sub-Agent Chat</span>
+                <select id="routeFixerChat" class="ag-input text-xs"></select>
+              </label>
+              <label class="ag-field">
+                <span>Performance Sub-Agent Chat</span>
+                <select id="routePerfChat" class="ag-input text-xs"></select>
+              </label>
+            </div>
+          </div>
+
+          <div class="flex justify-end">
+            <button id="btnSaveAgentSettings" type="button" class="ag-btn-primary text-xs">Lưu cài đặt Agent</button>
+          </div>
+        </div>
+
+        <!-- Tab 2: Gemini Web Tabs -->
+        <div id="stabTabs" class="ag-stab-pane space-y-3">
+          <div class="flex items-center justify-between">
+            <p class="text-xs text-slate-400">Danh sách các tab <code class="text-indigo-300">gemini.google.com</code> đang mở. Bạn có thể ghim 1 tab chính hoặc gán riêng cho từng Sub-Agent.</p>
+            <button id="btnRefreshTabs" type="button" class="ag-btn-ghost text-xs">Quét lại Tab</button>
+          </div>
+          <div id="geminiTabsList" class="space-y-2"></div>
+        </div>
+
+        <!-- Tab 3: DOM Selectors -->
+        <div id="stabSelectors" class="ag-stab-pane space-y-3">
+          <p class="text-xs text-slate-400">Ghi đè nóng CSS Selectors khi Google cập nhật giao diện Angular của Gemini Web (đồng bộ trực tiếp vào <code class="text-indigo-300">chrome.storage.local</code>).</p>
+          <textarea id="selectorsJsonInput" rows="14" class="ag-input w-full font-mono text-xs leading-relaxed" spellcheck="false"></textarea>
+          <div class="flex items-center justify-between">
+            <button id="btnResetSelectors" type="button" class="ag-btn-ghost text-xs">Khôi phục mặc định</button>
+            <button id="btnSaveSelectors" type="button" class="ag-btn-primary text-xs">Áp dụng nóng lên Extension</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toastContainer" class="ag-toast-container"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

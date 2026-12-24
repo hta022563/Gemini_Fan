@@ -32,7 +32,11 @@ from .journal import ActivityJournal
 from .settings import DEFAULT_CONFIG_PATH, DEFAULT_JOURNAL_PATH, DEFAULT_WORKSPACE, PKG_ROOT, REPO_ROOT
 
 UI_HTML = PKG_ROOT / "ui" / "dashboard.html"
+UI_IDE_HTML = PKG_ROOT / "ui" / "ide.html"
 UI_LOGO = PKG_ROOT / "ui" / "logo.png"
+IDE_SERVER_DIR = REPO_ROOT / "ide" / "server"
+IDE_UI_PORT = int(os.environ.get("GEMINI_FAN_IDE_PORT", "3000"))
+IDE_EXT_PORT = int(os.environ.get("GEMINI_FAN_IDE_EXT_PORT", "3456"))
 CLI_ENTRY = REPO_ROOT / "gemini_fan.py"
 
 STUDIO_HOST = os.environ.get("GEMINI_FAN_STUDIO_HOST", "127.0.0.1").strip() or "127.0.0.1"
@@ -223,6 +227,7 @@ class StudioRuntime:
         self.mcp = SubprocessSlot("mcp")
         self.tunnel = SubprocessSlot("tunnel")
         self.agy = SubprocessSlot("agy")
+        self.ide = SubprocessSlot("ide")
         self.journal = ActivityJournal(DEFAULT_JOURNAL_PATH)
         self._lock = threading.Lock()
         self._tunnel_url: str | None = None
@@ -311,6 +316,32 @@ class StudioRuntime:
     def stop_agy(self) -> None:
         self.agy.terminate()
 
+    def ide_available(self) -> bool:
+        return (IDE_SERVER_DIR / "server.js").is_file()
+
+    def start_ide(self) -> None:
+        if not self.ide_available():
+            raise RuntimeError("Không tìm thấy ide/server/server.js trong Gemini Fan.")
+        node = shutil.which("node")
+        if not node:
+            raise RuntimeError("Không tìm thấy Node.js (`node`) trong PATH.")
+        if _is_port_in_use("127.0.0.1", IDE_UI_PORT):
+            return
+        env = dict(os.environ)
+        env["UI_PORT"] = str(IDE_UI_PORT)
+        env["EXT_PORT"] = str(IDE_EXT_PORT)
+        self.ide.launch([node, "server.js"], env=env, cwd=IDE_SERVER_DIR)
+
+    def stop_ide(self) -> None:
+        self.ide.terminate()
+
+    def restart_ide(self) -> None:
+        self.ide.terminate()
+        deadline = time.time() + 4.0
+        while time.time() < deadline and _is_port_in_use("127.0.0.1", IDE_UI_PORT):
+            time.sleep(0.15)
+        self.start_ide()
+
     def state(self) -> dict[str, Any]:
         cfg = read_cfg()
         m_info = self.mcp.info()
@@ -318,6 +349,8 @@ class StudioRuntime:
             cfg["bind_host"], cfg["bind_port"]
         )
         t_info = self.tunnel.info()
+        ide_info = self.ide.info()
+        ide_reachable = ide_info["running"] or _is_port_in_use("127.0.0.1", IDE_UI_PORT)
         agy_exe = self.find_agy_cli()
         with self._lock:
             t_url = self._tunnel_url if t_info["running"] else None
@@ -328,6 +361,14 @@ class StudioRuntime:
                 "url": t_url,
                 "mcp_url": f"{t_url}/mcp" if t_url else None,
                 "cloudflared_installed": shutil.which("cloudflared") is not None,
+            },
+            "ide": {
+                **ide_info,
+                "available": self.ide_available(),
+                "node_installed": shutil.which("node") is not None,
+                "reachable": ide_reachable,
+                "url": f"http://127.0.0.1:{IDE_UI_PORT}",
+                "ext_port": IDE_EXT_PORT,
             },
             "agy": {
                 **self.agy.info(),
@@ -340,6 +381,7 @@ class StudioRuntime:
         }
 
     def close(self) -> None:
+        self.ide.terminate()
         self.agy.terminate()
         self.tunnel.terminate()
         self.mcp.terminate()
@@ -413,6 +455,29 @@ async def page_home(_req: Request) -> Response:
     )
 
 
+async def page_ide(_req: Request) -> Response:
+    return HTMLResponse(
+        UI_IDE_HTML.read_text(encoding="utf-8"),
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+async def ep_ide_action(req: Request) -> JSONResponse:
+    act = req.path_params["action"]
+    try:
+        if act == "start":
+            runtime.start_ide()
+        elif act == "stop":
+            runtime.stop_ide()
+        elif act == "restart":
+            runtime.restart_ide()
+        else:
+            return JSONResponse({"error": f"Unknown action {act}"}, status_code=400)
+        return JSONResponse({"ok": True, "state": runtime.state()})
+    except Exception as exc:
+        return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+
+
 async def ep_logo(_req: Request) -> Response:
     return Response(
         UI_LOGO.read_bytes(),
@@ -441,6 +506,7 @@ async def ep_console(_req: Request) -> JSONResponse:
         "mcp": runtime.mcp.tail(),
         "tunnel": runtime.tunnel.tail(),
         "agy": runtime.agy.tail(),
+        "ide": runtime.ide.tail(),
     })
 
 
@@ -649,10 +715,12 @@ def create_studio_app(port: int = STUDIO_PORT) -> Starlette:
     studio = Starlette(
         routes=[
             Route("/", page_home),
+            Route("/ide", page_ide),
             Route("/logo.png", ep_logo),
             Route("/favicon.ico", ep_logo),
             Route("/api/state", ep_state),
             Route("/api/console", ep_console),
+            Route("/api/ide/{action:str}", ep_ide_action, methods=["POST"]),
             Route("/api/handoff", ep_handoff_read, methods=["GET"]),
             Route("/api/handoff/init", ep_handoff_init, methods=["POST"]),
             Route("/api/handoff/open", ep_handoff_open, methods=["POST"]),

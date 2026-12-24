@@ -20,3 +20,9 @@ gemini_fan.json
 
 # Pre-patch snapshots created by apply_patches
 .gemini_fan_snapshots/
+
+# Bundled Web IDE runtime files & dependencies
+ide/server/node_modules/
+ide/server/.ide-state.json
+ide/server/workspace/.gemini-ide/checkpoints/
+ide/.gemini-ide/memory.json
