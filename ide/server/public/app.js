@@ -2278,9 +2278,10 @@
   }
 
   function renderModeUi() {
-    const mode = state.agent.mode || "direct";
+    const mode = state.handoffEnterMode ? "handoff" : (state.agent.mode || "direct");
     const meta = {
-      planning: { label: "Planning", icon: "compass" },
+      handoff: { label: "Handoff", icon: "file-text" },
+      planning: { label: "Plan", icon: "compass" },
       direct: { label: "Fast", icon: "zap" },
       pipeline: { label: "Pipeline", icon: "git-branch" }
     }[mode] || { label: "Fast", icon: "zap" };
@@ -3343,6 +3344,19 @@
     }
 
     hideAutocomplete();
+    if (state.handoffEnterMode && text && !text.startsWith("/")) {
+      apiJson("/api/handoff/step1", { method: "POST", body: JSON.stringify({ task: text }) })
+        .then((res) => {
+          if (res.status) updateHandoffBar(res.status);
+          ta.value = "";
+          autoGrowPrompt();
+          updateSendButtonMode();
+          showToast("Handoff B1: đã gửi sang Gemini web lập HANDOFF.md.", "success");
+        })
+        .catch((err) => showToast(`Lỗi Handoff B1: ${err.message}`, "error"));
+      return;
+    }
+
     const payload = {
       text: text || "Hãy phân tích dữ liệu / tệp đính kèm này.",
       attachments: [...state.pinnedFiles],
@@ -4861,9 +4875,19 @@
     document.querySelectorAll("#modePopover .ag-menu-option[data-mode]").forEach((opt) => {
       opt.addEventListener("click", () => {
         closeAllPopovers();
+        if (opt.dataset.mode === "handoff") {
+          state.handoffEnterMode = true;
+          renderModeUi();
+          showToast("Chế độ Handoff (.md): gõ Enter để Gemini lập HANDOFF.md.", "info");
+          return;
+        }
+        state.handoffEnterMode = false;
         sendWs({ type: "SET_SETTINGS", mode: opt.dataset.mode });
+        renderModeUi();
       });
     });
+    state.handoffEnterMode = true;
+    renderModeUi();
 
     // Rules toggle
     $("btnRulesToggle").addEventListener("click", () => {
