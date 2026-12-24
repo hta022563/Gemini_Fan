@@ -675,6 +675,7 @@ function setupExtensionWs(ws) {
         return;
       }
       emitLog("bridge", "error", `[Watchdog WEB_ERROR] ${errMsg}`);
+      handoffCoordinator.onGeminiError(errMsg);
       orchestrator.handleWebError(errMsg, { retryable: Boolean(msg.retryable) });
       return;
     }
@@ -697,7 +698,11 @@ function setupExtensionWs(ws) {
       currentThoughtDurationMs = 0;
       const thoughts = String(msg.thoughts || fallbackThoughts || "").trim();
       const thoughtDurationMs = Number(msg.thoughtDurationMs || fallbackThoughtMs || 0);
-      orchestrator.handleGeminiResponse(msg.text, msg.requestId || null, { thoughts, thoughtDurationMs }).catch((err) => {
+      orchestrator.handleGeminiResponse(msg.text, msg.requestId || null, { thoughts, thoughtDurationMs }).then(() => {
+        if (!orchestrator.awaitingGemini && orchestrator.state === "idle") {
+          handoffCoordinator.onGeminiComplete();
+        }
+      }).catch((err) => {
         console.error("[Server] Lỗi xử lý phản hồi:", err);
         orchestrator.pause(`Lỗi server: ${err?.message || err}`);
       });

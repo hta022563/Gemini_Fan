@@ -152,8 +152,6 @@ export class HandoffCoordinator {
       promptText: this.buildStep1Prompt(cleanTask, ws),
       mode: "plan"
     });
-    this.phase = "waiting_antigravity";
-    this.emitStatus();
     return this.getStatus();
   }
 
@@ -168,9 +166,25 @@ export class HandoffCoordinator {
       promptText: this.buildStep3Prompt(),
       mode: "plan"
     });
-    this.phase = "done";
-    this.emitStatus();
     return this.getStatus();
+  }
+
+  onGeminiError(errMsg) {
+    if (this.phase === "planning" || this.phase === "reviewing") {
+      this.phase = "error";
+      this.lastError = String(errMsg || "Gemini web error");
+      this.emitStatus();
+    }
+  }
+
+  onGeminiComplete() {
+    if (this.phase === "planning") {
+      this.phase = "waiting_antigravity";
+      this.emitStatus();
+    } else if (this.phase === "reviewing") {
+      this.phase = "done";
+      this.emitStatus();
+    }
   }
 
   runAntigravity({ autoReview = true } = {}) {
