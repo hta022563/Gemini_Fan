@@ -522,6 +522,12 @@
     }
 
     async function syncAll() { await Promise.all([syncState(), syncConsole(), syncJournal()]); }
+    if (window.self !== window.top || new URLSearchParams(location.search).get('embed') === '1') {
+      const tb = document.querySelector('.topbar');
+      if (tb) tb.style.display = 'none';
+      const sh = document.querySelector('.shell');
+      if (sh) sh.style.paddingTop = '16px';
+    }
     syncAll();
     setInterval(syncAll, 3000);
   </script>
