@@ -1,0 +1,22 @@
+# Python environments & build artifacts
+venv/
+venv2/
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+dist/
+build/
+
+# Local secrets (keep dummy test fixture in demo_workspace/.env)
+.env
+.env.*
+!demo_workspace/.env
+
+# Runtime state, config & logs
+logs/
+*.log
+gemini_fan.json
+
+# Pre-patch snapshots created by apply_patches
+.gemini_fan_snapshots/

@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini Fan Studio</title>
+  <style>
+    :root {
+      --bg: #071115;
+      --surface: #0e1c22;
+      --surface-2: #142830;
+      --line: #1f3c47;
+      --ink: #eaf6f6;
+      --muted: #8ab0ba;
+      --brand: #14b8a6;
+      --brand-2: #0ea5e9;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --radius: 14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      color: var(--ink);
+      background: radial-gradient(circle at 12% 0%, #10323c 0%, var(--bg) 52%);
+      min-height: 100vh;
+    }
+    .shell { max-width: 1180px; margin: 0 auto; padding: 24px 20px 56px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 14px; margin-bottom: 22px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .mark {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--brand), var(--brand-2));
+      display: grid; place-items: center; font-weight: 800; font-size: 18px; color: #041316;
+      box-shadow: 0 8px 26px rgba(20, 184, 166, 0.32);
+    }
+    h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; margin-bottom: 18px; }
+    .panel {
+      background: rgba(14, 28, 34, 0.94); border: 1px solid var(--line);
+      border-radius: var(--radius); padding: 18px 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .panel-title { margin: 0; font-size: 15px; font-weight: 650; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+      border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: #17303a; color: var(--muted);
+    }
+    .pill.ok { background: rgba(34, 197, 94, 0.16); color: #4ade80; }
+    .pill.err { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+    .pill.warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      cursor: pointer; border: 1px solid var(--line); background: var(--surface-2);
+      color: var(--ink); padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      transition: 0.15s ease;
+    }
+    button:hover:not(:disabled) { border-color: var(--brand); background: #1a3540; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: var(--brand); border-color: var(--brand); color: #041316; }
+    button.primary:hover:not(:disabled) { background: #2dd4bf; }
+    button.danger { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+    button.danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.25); }
+    button.sm { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+    .endpoint {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: #091419; border: 1px solid var(--line); border-radius: 10px;
+      padding: 9px 12px; margin-top: 12px; font-family: var(--mono); font-size: 12.5px; word-break: break-all;
+    }
+    .hint { color: var(--muted); font-size: 12px; margin-top: 8px; }
+    input[type="text"], input[type="number"], select {
+      width: 100%; background: #091419; border: 1px solid var(--line); color: var(--ink);
+      border-radius: 10px; padding: 9px 12px; font-size: 13px; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--brand); }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 5px; }
+    .row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .row input { flex: 1; }
+    .ws-list { display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto; }
+    .ws-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 11px; border-radius: 10px; background: #091419; border: 1px solid var(--line);
+      font-family: var(--mono); font-size: 12.5px;
+    }
+    .ws-path { flex: 1; word-break: break-all; }
+    .toggle {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px; border-radius: 10px; background: #091419; border: 1px solid var(--line);
+      margin-bottom: 12px;
+    }
+    .toggle b { font-size: 13px; }
+    .toggle small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+    input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--brand); cursor: pointer; }
+    .net-row { display: grid; grid-template-columns: 1fr 120px; gap: 10px; }
+    .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 14px; }
+    .tab { background: transparent; border-color: transparent; color: var(--muted); }
+    .tab.active { background: var(--surface-2); border-color: var(--line); color: var(--ink); }
+    .console {
+      background: #060d10; border: 1px solid var(--line); border-radius: 10px;
+      padding: 12px; font-family: var(--mono); font-size: 12px; line-height: 1.5;
+      height: 280px; overflow-y: auto; white-space: pre-wrap; word-break: break-word; color: #bfe3e6;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #163039; vertical-align: top; }
+    th { color: var(--muted); font-size: 12px; }
+    .mono { font-family: var(--mono); }
+    .scroll { max-height: 300px; overflow-y: auto; }
+    .toast {
+      position: fixed; right: 20px; bottom: 20px; background: #102a33;
+      border: 1px solid var(--brand); color: var(--ink); padding: 10px 16px;
+      border-radius: 10px; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+      opacity: 0; transform: translateY(10px); transition: 0.2s ease; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="topbar">
+      <div class="brand">
+        <div class="mark">GF</div>
+        <div>
+          <h1>Gemini Fan Studio</h1>
+          <div class="sub">Bảng điều khiển cục bộ cho MCP Workspace Bridge, Tunnel &amp; Nhật ký hoạt động</div>
+        </div>
+      </div>
+      <div class="actions">
+        <button onclick="probeMcp()">Kiểm tra MCP</button>
+        <button onclick="syncAll()">Làm mới</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Gemini Fan MCP Bridge</h2>
+          <span id="mcp-pill" class="pill"><span class="dot"></span>...</span>
+        </div>
+        <div class="actions">
+          <button id="btn-mcp-start" class="primary" onclick="mcpCmd('start')">Khởi chạy</button>
+          <button onclick="mcpCmd('restart')">Khởi động lại</button>
+          <button id="btn-mcp-stop" class="danger" onclick="mcpCmd('stop')">Dừng</button>
+        </div>
+        <div class="endpoint">
+          <span id="local-ep">http://127.0.0.1:8765/mcp</span>
+          <button class="sm" onclick="copyStr(document.getElementById('local-ep').textContent)">Copy</button>
+        </div>
+        <div id="mcp-meta" class="hint">PID: — | Uptime: —</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Cloudflare Quick Tunnel</h2>
+          <span id="tun-pill" class="pill"><span class="dot"></span>Đã dừng</span>
+        </div>
+        <div class="actions">
+          <button id="btn-tun-start" class="primary" onclick="tunCmd('start')">Bật Tunnel</button>
+          <button id="btn-tun-stop" class="danger" onclick="tunCmd('stop')">Tắt Tunnel</button>
+        </div>
+        <div class="endpoint">
+          <span id="pub-ep">Bật Tunnel để nhận URL HTTPS kết nối với Gemini web</span>
+          <button id="btn-copy-pub" class="sm" disabled onclick="copyPub()">Copy /mcp</button>
+        </div>
+        <div class="hint">URL tunnel sẽ tự động được cấp phép vào danh sách host an toàn.</div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Thư mục dự án được phép (Workspaces)</h2>
+          <span class="pill">Sandbox</span>
+        </div>
+        <div class="row">
+          <input id="ws-input" type="text" placeholder="Dán đường dẫn tuyệt đối (VD: F:\MyApp)..." />
+          <button onclick="pickFolder()">Chọn...</button>
+          <button class="primary" onclick="addWorkspace()">Thêm</button>
+        </div>
+        <div id="ws-list" class="ws-list"></div>
+        <div class="hint">Tự động chặn file bí mật (.env*, *.key, *.pem, .ssh, .aws) và thư mục .git/.</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Chính sách Bảo mật &amp; Mạng</h2>
+          <span id="shell-pill" class="pill ok">Shell: TẮT</span>
+        </div>
+
+        <div class="toggle">
+          <div>
+            <b>Cho phép chạy lệnh shell (exec_shell)</b>
+            <small>Mặc định TẮT để an toàn tối đa. Biến môi trường bí mật luôn bị lọc sạch.</small>
+          </div>
+          <input id="cfg-shell" type="checkbox" />
+        </div>
+
+        <div class="field">
+          <label for="cfg-allow">Prefix lệnh cho phép (phân tách dấu phẩy, trống = không giới hạn)</label>
+          <input id="cfg-allow" type="text" placeholder="VD: pytest, git status, git diff, npm test" />
+        </div>
+
+        <div class="field">
+          <label for="cfg-hosts">Public Host cố định (Named Tunnel, chỉ nhập hostname)</label>
+          <input id="cfg-hosts" type="text" placeholder="VD: fan.yourdomain.com" />
+        </div>
+
+        <div class="net-row field">
+          <div>
+            <label for="cfg-host">Bind Host</label>
+            <input id="cfg-host" type="text" value="127.0.0.1" />
+          </div>
+          <div>
+            <label for="cfg-port">Port</label>
+            <input id="cfg-port" type="number" min="1" max="65535" value="8765" />
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="primary" onclick="saveCfg(true)">Lưu &amp; Khởi động lại MCP</button>
+          <button onclick="saveCfg(false)">Chỉ lưu</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="tabs">
+        <button class="tab active" data-t="journal" onclick="openTab('journal')">Nhật ký hoạt động (Activity Journal)</button>
+        <button class="tab" data-t="mcp-log" onclick="openTab('mcp-log')">MCP Console</button>
+        <button class="tab" data-t="tun-log" onclick="openTab('tun-log')">Tunnel Console</button>
+      </div>
+
+      <div id="view-journal">
+        <div class="row">
+          <input id="j-search" type="text" placeholder="Tìm theo tool, đường dẫn, lỗi..." oninput="drawJournal()" />
+          <select id="j-filter" style="max-width:150px;" onchange="drawJournal()">
+            <option value="all">Tất cả</option>
+            <option value="ok">Thành công</option>
+            <option value="error">Lỗi / Bị chặn</option>
+          </select>
+          <button class="danger" onclick="clearJournal()">Xóa nhật ký</button>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr><th>Thời gian (UTC)</th><th>Công cụ</th><th>Kết quả</th><th>Mục tiêu / Chi tiết</th><th>Thời gian</th></tr>
+            </thead>
+            <tbody id="j-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="view-mcp-log" style="display:none;"><div id="mcp-console" class="console"></div></div>
+      <div id="view-tun-log" style="display:none;"><div id="tun-console" class="console"></div></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let cfgState = null, pubUrl = null, journalData = [], dirty = false;
+
+    function notify(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    async function callApi(url, method = 'GET', body = null) {
+      const opts = { method, headers: {} };
+      if (body !== null) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+      const r = await fetch(url, opts);
+      const d = await r.json();
+      if (!r.ok && d.error) throw new Error(d.error);
+      return d;
+    }
+
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const copyStr = s => navigator.clipboard.writeText(s).then(() => notify('Đã sao chép: ' + s));
+    const copyPub = () => pubUrl && copyStr(pubUrl);
+
+    function openTab(name) {
+      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.t === name));
+      document.getElementById('view-journal').style.display = name === 'journal' ? '' : 'none';
+      document.getElementById('view-mcp-log').style.display = name === 'mcp-log' ? '' : 'none';
+      document.getElementById('view-tun-log').style.display = name === 'tun-log' ? '' : 'none';
+    }
+
+    ['cfg-shell', 'cfg-allow', 'cfg-hosts', 'cfg-host', 'cfg-port'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => dirty = true);
+      document.getElementById(id).addEventListener('change', () => dirty = true);
+    });
+
+    function drawWorkspaces(list) {
+      const box = document.getElementById('ws-list');
+      box.innerHTML = list.map((w, i) => `
+        <div class="ws-item">
+          <span class="pill ${w.exists ? 'ok' : 'err'}">${w.exists ? 'OK' : 'Thiếu'}</span>
+          <span class="ws-path">${esc(w.path)}</span>
+          <button class="sm danger" onclick="removeWorkspace(${i})">Xóa</button>
+        </div>
+      `).join('');
+    }
+
+    async function syncState() {
+      const st = await callApi('/api/state');
+      cfgState = st.config;
+
+      const mp = document.getElementById('mcp-pill');
+      mp.className = 'pill ' + (st.mcp.running ? 'ok' : 'err');
+      mp.innerHTML = `<span class="dot"></span>${st.mcp.running ? 'Đang chạy' : 'Đã dừng'}`;
+      document.getElementById('btn-mcp-start').disabled = st.mcp.running;
+      document.getElementById('btn-mcp-stop').disabled = !st.mcp.running;
+      document.getElementById('local-ep').textContent = st.local_url;
+      document.getElementById('mcp-meta').textContent = st.mcp.running
+        ? `PID: ${st.mcp.pid} | Uptime: ${st.mcp.uptime_s}s`
+        : 'Bridge đang dừng.';
+
+      const tp = document.getElementById('tun-pill');
+      tp.className = 'pill ' + (st.tunnel.running ? 'ok' : '');
+      tp.innerHTML = `<span class="dot"></span>${st.tunnel.running ? 'Đang chạy' : 'Đã dừng'}`;
+      document.getElementById('btn-tun-start').disabled = st.tunnel.running || !st.tunnel.cloudflared_installed;
+      document.getElementById('btn-tun-stop').disabled = !st.tunnel.running;
+
+      pubUrl = st.tunnel.mcp_url;
+      const pe = document.getElementById('pub-ep');
+      const cp = document.getElementById('btn-copy-pub');
+      if (pubUrl) { pe.textContent = pubUrl; cp.disabled = false; }
+      else if (st.tunnel.running) { pe.textContent = 'Đang tạo đường hầm Cloudflare...'; cp.disabled = true; }
+      else {
+        pe.textContent = st.tunnel.cloudflared_installed
+          ? 'Bật Tunnel để lấy URL công khai dán vào Gemini web'
+          : 'Chưa cài đặt cloudflared trong PATH';
+        cp.disabled = true;
+      }
+
+      drawWorkspaces(st.workspace_checks || []);
+
+      if (!dirty) {
+        document.getElementById('cfg-shell').checked = !!cfgState.allow_shell;
+        document.getElementById('cfg-allow').value = (cfgState.shell_allowlist || []).join(', ');
+        document.getElementById('cfg-hosts').value = (cfgState.public_hosts || []).join(', ');
+        document.getElementById('cfg-host').value = cfgState.bind_host || '127.0.0.1';
+        document.getElementById('cfg-port').value = cfgState.bind_port || 8765;
+        const sp = document.getElementById('shell-pill');
+        sp.className = 'pill ' + (cfgState.allow_shell ? 'warn' : 'ok');
+        sp.textContent = cfgState.allow_shell ? 'Shell: ĐANG BẬT' : 'Shell: TẮT (An toàn)';
+      }
+    }
+
+    async function syncConsole() {
+      const c = await callApi('/api/console');
+      document.getElementById('mcp-console').textContent = c.mcp.length ? c.mcp.join('\n') : '(Chưa có log MCP)';
+      document.getElementById('tun-console').textContent = c.tunnel.length ? c.tunnel.join('\n') : '(Chưa có log Tunnel)';
+    }
+
+    async function syncJournal() {
+      const j = await callApi('/api/journal?limit=150');
+      journalData = j.entries || [];
+      drawJournal();
+    }
+
+    function drawJournal() {
+      const q = document.getElementById('j-search').value.trim().toLowerCase();
+      const f = document.getElementById('j-filter').value;
+      const tb = document.getElementById('j-body');
+      const rows = journalData.filter(e => (f === 'all' || e.outcome === f) && (!q || JSON.stringify(e).toLowerCase().includes(q)));
+      if (!rows.length) { tb.innerHTML = '<tr><td colspan="5" style="color:var(--muted)">Chưa có hoạt động nào.</td></tr>'; return; }
+      tb.innerHTML = rows.map(e => `
+        <tr>
+          <td class="mono">${esc((e.ts || '').replace('T', ' ').slice(0, 19))}</td>
+          <td class="mono">${esc(e.action)}</td>
+          <td><span class="pill ${e.outcome === 'ok' ? 'ok' : 'err'}">${esc(e.outcome)}</span></td>
+          <td class="mono" style="word-break:break-all;">
+            ${esc(e.target)}
+            ${e.meta ? `<div style="color:var(--muted);font-size:11.5px;margin-top:3px;">${esc(typeof e.meta === 'string' ? e.meta : JSON.stringify(e.meta))}</div>` : ''}
+          </td>
+          <td class="mono">${e.elapsed_ms ?? 0} ms</td>
+        </tr>
+      `).join('');
+    }
+
+    async function mcpCmd(a) { try { await callApi('/api/mcp/' + a, 'POST'); notify('MCP: ' + a); await syncAll(); } catch (e) { notify('Lỗi: ' + e.message); } }
+    async function tunCmd(a) { try { await callApi('/api/tunnel/' + a, 'POST'); notify('Tunnel: ' + a); await syncAll(); } catch (e) { notify('Lỗi: ' + e.message); } }
+    async function pickFolder() { try { const r = await callApi('/api/pick-folder', 'POST'); if (r.path) document.getElementById('ws-input').value = r.path; } catch (e) { notify(e.message); } }
+
+    async function addWorkspace() {
+      const el = document.getElementById('ws-input');
+      const val = el.value.trim();
+      if (!val || !cfgState) return;
+      await pushCfg({ ...cfgState, workspaces: [...cfgState.workspaces, val], restart: true });
+      el.value = '';
+    }
+
+    async function removeWorkspace(i) {
+      if (!cfgState) return;
+      await pushCfg({ ...cfgState, workspaces: cfgState.workspaces.filter((_, idx) => idx !== i), restart: true });
+    }
+
+    async function saveCfg(restart) {
+      if (!cfgState) return;
+      await pushCfg({
+        workspaces: cfgState.workspaces,
+        public_hosts: document.getElementById('cfg-hosts').value.split(',').map(s => s.trim()).filter(Boolean),
+        bind_host: document.getElementById('cfg-host').value.trim() || '127.0.0.1',
+        bind_port: parseInt(document.getElementById('cfg-port').value, 10) || 8765,
+        allow_shell: document.getElementById('cfg-shell').checked,
+        shell_allowlist: document.getElementById('cfg-allow').value.split(',').map(s => s.trim()).filter(Boolean),
+        restart,
+      });
+    }
+
+    async function pushCfg(payload) {
+      try {
+        await callApi('/api/config', 'POST', payload);
+        dirty = false;
+        notify(payload.restart ? 'Đã lưu & khởi động lại MCP' : 'Đã lưu cấu hình');
+        await syncAll();
+      } catch (e) { notify('Lỗi: ' + e.message); }
+    }
+
+    async function probeMcp() {
+      try {
+        const r = await callApi('/api/probe', 'POST');
+        notify(`OK: ${r.server_name} (${r.tools.length} tools, ${r.latency_ms}ms)`);
+      } catch (e) { notify('MCP chưa chạy: ' + e.message); }
+    }
+
+    async function clearJournal() {
+      if (!confirm('Xóa toàn bộ nhật ký hoạt động?')) return;
+      await callApi('/api/journal', 'DELETE');
+      notify('Đã xóa nhật ký');
+      await syncJournal();
+    }
+
+    async function syncAll() { await Promise.all([syncState(), syncConsole(), syncJournal()]); }
+    syncAll();
+    setInterval(syncAll, 3000);
+  </script>
+</body>
+</html>
