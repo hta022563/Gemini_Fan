@@ -32,6 +32,7 @@ from .journal import ActivityJournal
 from .settings import DEFAULT_CONFIG_PATH, DEFAULT_JOURNAL_PATH, DEFAULT_WORKSPACE, PKG_ROOT, REPO_ROOT
 
 UI_HTML = PKG_ROOT / "ui" / "dashboard.html"
+UI_LOGO = PKG_ROOT / "ui" / "logo.svg"
 CLI_ENTRY = REPO_ROOT / "gemini_fan.py"
 
 STUDIO_HOST = os.environ.get("GEMINI_FAN_STUDIO_HOST", "127.0.0.1").strip() or "127.0.0.1"
@@ -377,6 +378,14 @@ async def page_home(_req: Request) -> Response:
     )
 
 
+async def ep_logo(_req: Request) -> Response:
+    return Response(
+        UI_LOGO.read_text(encoding="utf-8"),
+        media_type="image/svg+xml",
+        headers={"Cache-Control": "public, max-age=3600"},
+    )
+
+
 async def ep_state(_req: Request) -> JSONResponse:
     return JSONResponse(runtime.state())
 
@@ -502,6 +511,8 @@ def create_studio_app(port: int = STUDIO_PORT) -> Starlette:
     studio = Starlette(
         routes=[
             Route("/", page_home),
+            Route("/logo.svg", ep_logo),
+            Route("/favicon.ico", ep_logo),
             Route("/api/state", ep_state),
             Route("/api/console", ep_console),
             Route("/api/mcp/{action:str}", ep_mcp_action, methods=["POST"]),

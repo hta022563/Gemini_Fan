@@ -1,4 +1,8 @@
-# Gemini Fan
+<p align="center">
+  <img src="src/gemini_fan/ui/logo.svg" alt="Gemini Fan Logo" width="92" height="92" />
+</p>
+
+<h1 align="center">Gemini Fan</h1>
 
 **Gemini Fan** is a hardened local [Model Context Protocol (MCP)](https://modelcontextprotocol.io) workspace bridge paired with **Gemini Fan Studio** — a clean local web dashboard that lets **Gemini web** (or any MCP-compatible client) inspect, search, patch, and optionally run commands directly inside your approved local project folders.
 
@@ -119,10 +123,12 @@ Copy [HANDOFF.example.md](HANDOFF.example.md) to `HANDOFF.md` in your project ro
 │   ├── settings.py            # Configuration & resource limits
 │   ├── policy.py              # WorkspaceSandbox & ShellPolicy
 │   ├── journal.py             # Thread-safe JSONL activity journal
-│   ├── workspace.py           # Five guarded MCP tools
+│   ├── workspace.py           # Six guarded MCP tools & snapshot rotation
 │   ├── mcp_entry.py           # Streamable-HTTP MCP server
 │   ├── dashboard.py           # Gemini Fan Studio backend
-│   └── ui/dashboard.html      # Gemini Fan Studio web UI
+│   └── ui/
+│       ├── dashboard.html     # Gemini Fan Studio web UI
+│       └── logo.svg           # Gemini Fan vector logo
 ├── demo_workspace/            # Sample project for testing
 └── tests/test_gemini_fan.py   # Unit & security test suite
 ```

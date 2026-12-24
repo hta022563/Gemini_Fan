@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Gemini Fan Logo">
+  <defs>
+    <linearGradient id="gf-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b242c"/>
+      <stop offset="100%" stop-color="#061217"/>
+    </linearGradient>
+    <linearGradient id="gf-blade-a" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2dd4bf"/>
+      <stop offset="100%" stop-color="#0ea5e9"/>
+    </linearGradient>
+    <linearGradient id="gf-blade-b" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#5eead4"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <radialGradient id="gf-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#2dd4bf" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Rounded dark badge -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#gf-bg)" stroke="#1f4d5a" stroke-width="3"/>
+  <circle cx="64" cy="64" r="46" fill="url(#gf-glow)"/>
+
+  <!-- Outer subtle airflow ring -->
+  <circle cx="64" cy="64" r="43" fill="none" stroke="#14b8a6" stroke-opacity="0.22" stroke-width="2" stroke-dasharray="14 8"/>
+
+  <!-- 4-blade Gemini Fan turbine / sparkle -->
+  <g transform="translate(64 64)">
+    <!-- Top blade -->
+    <path d="M0 -8 C-14 -14 -17 -35 0 -46 C12 -36 11 -18 0 -8 Z" fill="url(#gf-blade-a)"/>
+    <!-- Right blade -->
+    <path d="M8 0 C14 -14 35 -17 46 0 C36 12 18 11 8 0 Z" fill="url(#gf-blade-b)"/>
+    <!-- Bottom blade -->
+    <path d="M0 8 C14 14 17 35 0 46 C-12 36 -11 18 0 8 Z" fill="url(#gf-blade-a)"/>
+    <!-- Left blade -->
+    <path d="M-8 0 C-14 14 -35 17 -46 0 C-36 -12 -18 -11 -8 0 Z" fill="url(#gf-blade-b)"/>
+
+    <!-- Center hub with Gemini 4-point star -->
+    <circle cx="0" cy="0" r="12" fill="#07161c" stroke="#2dd4bf" stroke-width="2.5"/>
+    <path d="M0 -7 Q1.2 -1.2 7 0 Q1.2 1.2 0 7 Q-1.2 1.2 -7 0 Q-1.2 -1.2 0 -7 Z" fill="#eaf6f6"/>
+  </g>
+</svg>
