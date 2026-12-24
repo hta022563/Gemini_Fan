@@ -8,74 +8,97 @@
   <style>
     :root {
       --bg: #071115;
-      --surface: #0e1c22;
-      --surface-2: #142830;
-      --line: #1f3c47;
-      --ink: #eaf6f6;
-      --muted: #8ab0ba;
+      --surface: #0d1b21;
+      --surface-2: #132730;
+      --surface-3: #18323e;
+      --line: rgba(148, 210, 224, 0.14);
+      --line-strong: rgba(45, 212, 191, 0.35);
+      --ink: #eef8f8;
+      --muted: #8fb3be;
       --brand: #14b8a6;
+      --brand-hover: #2dd4bf;
       --ok: #22c55e;
       --warn: #f59e0b;
       --err: #ef4444;
-      --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     }
     * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--sans); overflow: hidden; }
-    .bar {
-      height: 48px; display: flex; align-items: center; justify-content: space-between;
-      padding: 0 12px; background: var(--surface); border-bottom: 1px solid var(--line); gap: 8px;
+    html, body {
+      margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--ink);
+      font-family: var(--sans); overflow: hidden; -webkit-font-smoothing: antialiased;
     }
-    .left, .center, .right { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .logo { width: 28px; height: 28px; border-radius: 7px; overflow: hidden; display: block; flex-shrink: 0; }
+    .bar {
+      height: 50px; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 14px; background: var(--surface); border-bottom: 1px solid var(--line); gap: 10px;
+    }
+    .left, .right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .right { flex-shrink: 0; }
+    .logo { width: 28px; height: 28px; border-radius: 8px; overflow: hidden; display: block; flex-shrink: 0; }
     .title { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
     .seg {
       display: inline-flex; padding: 3px; border-radius: 10px;
-      background: #081318; border: 1px solid var(--line); gap: 3px;
+      background: #071217; border: 1px solid var(--line); gap: 3px; flex-shrink: 0;
     }
     .seg button {
       border: 0; background: transparent; color: var(--muted); padding: 5px 12px;
       border-radius: 7px; font-size: 12px; font-weight: 650;
     }
-    .seg button.active { background: var(--brand); color: #041316; }
+    .seg button.active { background: var(--brand); color: #041518; }
     .seg button:hover:not(.active) { color: var(--ink); background: rgba(255,255,255,0.05); }
     .pill {
-      display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px;
-      border-radius: 999px; font-size: 11.5px; font-weight: 600; background: #17303a; color: var(--muted);
-      white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 600;
+      background: rgba(148, 210, 224, 0.1); color: var(--muted);
+      white-space: nowrap; flex-shrink: 0; border: 0;
     }
+    .pill.clickable { cursor: pointer; }
+    .pill.clickable:hover { filter: brightness(1.15); }
     .pill.ok { background: rgba(34, 197, 94, 0.16); color: #4ade80; }
     .pill.err { background: rgba(239, 68, 68, 0.16); color: #f87171; }
     .pill.warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
     .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .pill.ok .dot { box-shadow: 0 0 7px currentColor; }
+
+    .divider { width: 1px; height: 20px; background: var(--line); margin: 0 2px; flex-shrink: 0; }
+
     a.btn, button {
       cursor: pointer; text-decoration: none; border: 1px solid var(--line); background: var(--surface-2);
-      color: var(--ink); padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
-      display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+      color: var(--ink); padding: 6px 11px; border-radius: 9px; font-size: 12px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex-shrink: 0;
+      transition: background 0.15s ease, border-color 0.15s ease;
     }
-    a.btn:hover, button:hover:not(:disabled) { border-color: var(--brand); background: #1a3540; }
-    button.primary { background: var(--brand); border-color: var(--brand); color: #041316; }
-    button.primary:hover:not(:disabled) { background: #2dd4bf; }
-    button.danger { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .stage { position: relative; height: calc(100vh - 48px); width: 100%; background: var(--bg); }
+    a.btn:hover, button:hover:not(:disabled) { border-color: var(--line-strong); background: var(--surface-3); }
+    button.primary { background: var(--brand); border-color: var(--brand); color: #041518; }
+    button.primary:hover:not(:disabled) { background: var(--brand-hover); border-color: var(--brand-hover); }
+    button.danger { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.34); color: #fca5a5; }
+    button.danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.22); }
+    button.ghost { background: transparent; border-color: var(--line); color: var(--muted); }
+    button.ghost:hover:not(:disabled) { color: var(--ink); background: rgba(255, 255, 255, 0.05); }
+    button.copied { background: rgba(34, 197, 94, 0.2) !important; border-color: rgba(34, 197, 94, 0.5) !important; color: #4ade80 !important; }
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+    .hidden { display: none !important; }
+
+    .stage { position: relative; height: calc(100vh - 50px); width: 100%; background: var(--bg); }
     .pane { position: absolute; inset: 0; width: 100%; height: 100%; }
     .pane.hidden { display: none; }
-    iframe { width: 100%; height: 100%; border: 0; display: block; background: #071115; }
+    iframe { width: 100%; height: 100%; border: 0; display: block; background: var(--bg); }
     .overlay {
       position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
-      justify-content: center; gap: 12px; background: radial-gradient(circle at 50% 20%, #10323c 0%, var(--bg) 60%);
+      justify-content: center; gap: 14px;
+      background: radial-gradient(circle at 50% 20%, #10323c 0%, var(--bg) 62%);
       text-align: center; padding: 24px;
     }
     .overlay.hidden { display: none; }
     .overlay h2 { margin: 0; font-size: 20px; }
-    .overlay p { margin: 0; color: var(--muted); font-size: 13.5px; max-width: 520px; line-height: 1.5; }
+    .overlay p { margin: 0; color: var(--muted); font-size: 13.5px; max-width: 500px; line-height: 1.55; }
     .toast {
       position: fixed; right: 16px; bottom: 16px; background: #102a33; border: 1px solid var(--brand);
       color: var(--ink); padding: 9px 14px; border-radius: 10px; font-size: 12.5px; z-index: 50;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
       opacity: 0; transform: translateY(8px); transition: 0.2s ease; pointer-events: none;
     }
     .toast.show { opacity: 1; transform: translateY(0); }
-    @media (max-width: 1020px) { .hide-sm { display: none !important; } }
+    @media (max-width: 1040px) { .hide-sm { display: none !important; } }
   </style>
 </head>
 <body>
@@ -87,17 +110,18 @@
         <button id="tab-ide" class="active" type="button" onclick="switchPane('ide')">Web IDE</button>
         <button id="tab-studio" type="button" onclick="switchPane('studio')">Studio (MCP &amp; Tunnel)</button>
       </div>
-      <span id="ide-pill" class="pill"><span class="dot"></span>IDE</span>
-      <span id="mcp-pill" class="pill hide-sm"><span class="dot"></span>MCP</span>
+      <span id="ide-pill" class="pill clickable" onclick="switchPane('ide')" title="Trạng thái Web IDE"><span class="dot"></span>IDE</span>
+      <span id="mcp-pill" class="pill clickable hide-sm" onclick="switchPane('studio')" title="Bấm để mở bảng điều khiển MCP &amp; Tunnel"><span class="dot"></span>MCP</span>
     </div>
 
     <div class="right">
-      <button id="btn-mode" class="hide-sm" type="button" onclick="toggleMode()" title="Đổi nhanh chế độ ghi của MCP">Đọc &amp; ghi .md</button>
-      <button id="btn-tun" type="button" onclick="tunnelQuick()" title="Bật Tunnel hoặc sao chép URL /mcp">Bật Tunnel</button>
-      <button id="btn-start" class="primary" type="button" onclick="ideAction('start')">Bật IDE</button>
-      <button id="btn-restart" class="hide-sm" type="button" onclick="ideAction('restart')">Restart IDE</button>
-      <button id="btn-stop" class="danger hide-sm" type="button" onclick="ideAction('stop')">Dừng IDE</button>
-      <a id="open-ext" class="btn hide-sm" href="http://127.0.0.1:3000" target="_blank" rel="noopener">↗</a>
+      <button id="btn-mode" class="ghost hide-sm" type="button" onclick="toggleMode()" title="Đổi nhanh quyền ghi của MCP">Đọc &amp; ghi .md</button>
+      <button id="btn-tun" type="button" onclick="tunnelQuick(this)" title="Bật Tunnel hoặc sao chép URL /mcp">Bật Tunnel</button>
+      <span class="divider hide-sm"></span>
+      <button id="btn-start" class="primary hidden" type="button" onclick="ideAction('start')">Bật IDE</button>
+      <button id="btn-restart" class="ghost hide-sm" type="button" onclick="ideAction('restart')" title="Khởi động lại Web IDE">Restart IDE</button>
+      <button id="btn-stop" class="danger hide-sm hidden" type="button" onclick="ideAction('stop')" title="Dừng Web IDE">Dừng</button>
+      <a id="open-ext" class="btn hide-sm" href="http://127.0.0.1:3000" target="_blank" rel="noopener" title="Mở Web IDE ở tab riêng">↗</a>
     </div>
   </div>
 
@@ -106,9 +130,9 @@
     <div id="pane-ide" class="pane">
       <iframe id="ide-frame" title="Gemini Fan Web IDE" src="about:blank"></iframe>
       <div id="ide-overlay" class="overlay">
-        <img src="/logo.png" alt="Gemini Fan" width="76" height="76" style="border-radius:18px;" />
-        <h2>Web IDE chưa chạy</h2>
-        <p id="overlay-msg">Bấm <strong>Khởi chạy Web IDE</strong> để mở giao diện IDE tích hợp thanh Handoff (Gemini web ↔ Antigravity) ngay tại đây.</p>
+        <img src="/logo.png" alt="Gemini Fan" width="76" height="76" style="border-radius:18px;box-shadow:0 10px 28px rgba(20,184,166,0.28);" />
+        <h2>Web IDE chưa khởi chạy</h2>
+        <p id="overlay-msg">Bấm <strong>Khởi chạy Web IDE</strong> để mở không gian làm việc tích hợp thanh Handoff (Gemini Web ↔ Antigravity) ngay tại đây.</p>
         <button class="primary" type="button" onclick="ideAction('start')">Khởi chạy Web IDE</button>
       </div>
     </div>
@@ -124,12 +148,14 @@
   <script>
     let frameLoadedUrl = '';
     let lastState = null;
+    let toastTimer = null;
 
     function notify(msg) {
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 2600);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
     }
 
     function switchPane(name) {
@@ -165,36 +191,42 @@
 
         document.getElementById('open-ext').href = url;
         const idePill = document.getElementById('ide-pill');
-        idePill.className = 'pill ' + (online ? 'ok' : 'err');
+        idePill.className = 'pill clickable ' + (online ? 'ok' : 'err');
         idePill.innerHTML = `<span class="dot"></span>${online ? 'IDE Online' : 'IDE Dừng'}`;
 
         const mcpPill = document.getElementById('mcp-pill');
-        mcpPill.className = 'pill ' + (mcp.running ? 'ok' : (mcp.port_conflict ? 'warn' : 'err'));
+        mcpPill.className = 'pill clickable hide-sm ' + (mcp.running ? 'ok' : (mcp.port_conflict ? 'warn' : 'err'));
         mcpPill.innerHTML = `<span class="dot"></span>${mcp.running ? 'MCP Online' : 'MCP Dừng'}`;
 
         const rawMode = cfg.write_mode || (cfg.read_only ? 'md_only' : 'full');
         const mode = rawMode === 'full' ? 'full' : 'md_only';
         const modeBtn = document.getElementById('btn-mode');
         modeBtn.textContent = mode === 'md_only' ? 'Đọc & ghi .md' : 'Ghi đầy đủ';
-        modeBtn.className = 'hide-sm' + (mode === 'md_only' ? ' primary' : '');
+        modeBtn.className = 'hide-sm ' + (mode === 'md_only' ? 'ghost' : '');
 
         const tunBtn = document.getElementById('btn-tun');
-        if (tun.mcp_url) {
-          tunBtn.textContent = 'Copy Tunnel /mcp';
-          tunBtn.className = 'primary';
-          tunBtn.disabled = false;
-        } else if (tun.running) {
-          tunBtn.textContent = 'Đang mở Tunnel...';
-          tunBtn.className = '';
-          tunBtn.disabled = true;
-        } else {
-          tunBtn.textContent = 'Bật Tunnel';
-          tunBtn.className = '';
-          tunBtn.disabled = !tun.cloudflared_installed;
+        if (!tunBtn.classList.contains('copied')) {
+          if (tun.mcp_url) {
+            tunBtn.textContent = 'Copy Tunnel /mcp';
+            tunBtn.className = 'primary';
+            tunBtn.disabled = false;
+          } else if (tun.running) {
+            tunBtn.textContent = 'Đang mở Tunnel...';
+            tunBtn.className = '';
+            tunBtn.disabled = true;
+          } else {
+            tunBtn.textContent = 'Bật Tunnel';
+            tunBtn.className = '';
+            tunBtn.disabled = !tun.cloudflared_installed;
+          }
         }
 
-        document.getElementById('btn-start').disabled = online || !ide.available || !ide.node_installed;
-        document.getElementById('btn-stop').disabled = !ide.running;
+        // Chỉ hiện nút phù hợp trạng thái để thanh công cụ gọn gàng
+        const btnStart = document.getElementById('btn-start');
+        const btnStop = document.getElementById('btn-stop');
+        btnStart.classList.toggle('hidden', online);
+        btnStart.disabled = !ide.available || !ide.node_installed;
+        btnStop.classList.toggle('hidden', !ide.running);
 
         const overlay = document.getElementById('ide-overlay');
         const frame = document.getElementById('ide-frame');
@@ -224,7 +256,7 @@
     async function ideAction(act) {
       try {
         await api('/api/ide/' + act, 'POST');
-        notify('IDE: ' + act);
+        notify(act === 'start' ? 'Đang khởi chạy Web IDE...' : act === 'restart' ? 'Đang khởi động lại Web IDE...' : 'Đã dừng Web IDE');
         setTimeout(refresh, 700);
         setTimeout(refresh, 1800);
       } catch (e) {
@@ -245,11 +277,19 @@
       }
     }
 
-    async function tunnelQuick() {
+    async function tunnelQuick(btn) {
       if (!lastState) return;
       const tun = lastState.tunnel || {};
       if (tun.mcp_url) {
         await navigator.clipboard.writeText(tun.mcp_url);
+        if (btn) {
+          btn.textContent = '✓ Đã copy URL';
+          btn.classList.add('copied');
+          setTimeout(() => {
+            btn.classList.remove('copied');
+            refresh();
+          }, 1500);
+        }
         notify('Đã sao chép: ' + tun.mcp_url);
         return;
       }

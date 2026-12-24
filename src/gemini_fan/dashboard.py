@@ -589,7 +589,8 @@ async def ep_handoff_run_agy(req: Request) -> JSONResponse:
         ws = str(payload.get("workspace") or "")
         prompt = str(payload.get("prompt") or "").strip() or (
             "Read HANDOFF.md, open only the listed files and line ranges (do not re-scan the repo), "
-            "apply the edits in parallel, run the exact test command in section 4, and report the results."
+            "apply the edits in parallel, run only the fast single-shot verify/typecheck command in section 4 "
+            "(skip slow full builds like `npm run build` and never run watch mode), and report the results."
         )
         runtime.run_agy(ws, prompt)
         return JSONResponse({"ok": True, "state": runtime.state()})

@@ -6,10 +6,10 @@ const MAX_DIFF_CHARS = 12_000;
 const MAX_AGY_OUTPUT_CHARS = 60_000;
 
 export const HANDOFF_STEP2_PROMPT =
-  "Read HANDOFF.md, open only the listed files and line ranges (do not re-scan the repo), apply the edits in parallel, run the exact test command in section 4, and report the results.";
+  "Read HANDOFF.md, open only the listed files and line ranges (do not re-scan the repo), apply the edits in parallel, run only the fast single-shot verify/typecheck command in section 4 (skip slow full builds like `npm run build` and never run watch mode), and report the results.";
 
 export const HANDOFF_STEP4_PROMPT =
-  "Address section 5 in HANDOFF.md and re-run the test command in section 4.";
+  "Address section 5 in HANDOFF.md and re-run only the fast single-shot verify/typecheck command in section 4 (skip `npm run build` and watch mode).";
 
 export function detectAgyCli() {
   const names = process.platform === "win32" ? ["agy.cmd", "agy.exe", "agy", "antigravity.cmd", "antigravity"] : ["agy", "antigravity"];
@@ -118,7 +118,7 @@ export class HandoffCoordinator {
       `1) Goal`,
       `2) Exact files + line ranges + function/symbol names`,
       `3) Exact code changes & edge cases (enough so the coder does NOT need to re-search the repo)`,
-      `4) Exact test/verify command`,
+      `4) Exact fast verify command (single-shot typecheck or targeted test only; do NOT include slow full builds like \`npm run build\` or watch-mode commands unless explicitly requested)`,
       `Reply to me in Vietnamese.`
     ].join("\n");
   }
